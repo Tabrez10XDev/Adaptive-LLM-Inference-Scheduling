@@ -1,5 +1,5 @@
 """
-Report-quality figures for Milestone 3 (eight PNG + PDF files, plus a printed audit table).
+Report-quality figures for Milestone 3 (ten PNG + PDF files, plus a printed audit table).
 
     ./venv/bin/python -m experiments.plot_m3 [--results results/] [--out results/figures/m3] [--only 1,2]
 
@@ -60,6 +60,7 @@ POLICY = {
     "plas": "#e34948",
     "program-fcfs-cap": "#8f6b3d",
     "program-fcfs-qcap": "#4a2f12",
+    "gts": "#c2410c",
     # retention policies (figure 4 only)
     "keep-all": "#2f5d62",
     "ski-rental": "#b8860b",
@@ -887,9 +888,90 @@ def fig8(results, out):
     return _save(fig, out, "fig8_size")
 
 
-FIGS = {1: fig1, 2: fig2, 3: fig3, 4: fig4, 5: fig5, 6: fig6, 7: fig7, 8: fig8}
+WHEN_GROUPING = "tracelab/F_when_grouping.json"
+CAPTIONS["fig9_qfrontier"] = (
+    "Group-then-share traces a frontier between the two baselines. Each point is gts with "
+    "threshold Q (Q = 0 is FCFS, Q = infinity is program-fcfs), as its ratio to FCFS on p95 "
+    "latency and p95 slowdown (seed-cluster bootstrap, active-cell mean, 95% interval). Q = 3 "
+    "is the value derived from the frozen dev prior. Exploratory: TraceLab dev3, 5 seeds "
+    "(DECISIONS 41).")
+CAPTIONS["fig10_cv"] = (
+    "When does grouping win? program-fcfs over FCFS on mean slowdown and mean latency, against "
+    "the CV of per-task work (lone-replay time) on TraceLab dev sets built at a fixed work CV "
+    "(batch 4, 5 seeds). Below 1, grouping wins. Exploratory, development data (DECISIONS 41).")
+
+
+def fig9(results, out):
+    from matplotlib.ticker import FormatStrFormatter
+    b = _load(results, WHEN_GROUPING)["B"]["points"]
+    scopes = [k for k in b if k.startswith("b")]
+    fig, axes = plt.subplots(1, len(scopes) + 1, figsize=(2.3 * (len(scopes) + 1), 2.5),
+                             facecolor=SURFACE, squeeze=False)
+    print("\n== Figure 9: Q frontier (ratio to FCFS) ==")
+    for ax, scope in zip(axes[0], ["all"] + scopes):
+        pts = b[scope]
+        xs = [p["lat"]["value"] for p in pts]
+        ys = [p["slow"]["value"] for p in pts]
+        ax.plot(xs, ys, "-", color=MUTED, lw=0.8, zorder=1)
+        for p, x, y in zip(pts, xs, ys):
+            q = p["q"]
+            col = POLICY["fcfs"] if p["policy"] == "fcfs" else (
+                POLICY["program-fcfs"] if p["policy"] == "program-fcfs" else POLICY["gts"])
+            ax.errorbar(x, y, xerr=[[x - p["lat"]["lo"]], [p["lat"]["hi"] - x]],
+                        yerr=[[y - p["slow"]["lo"]], [p["slow"]["hi"] - y]], fmt="o",
+                        ms=4 if str(q) != "3" else 6, color=col, ecolor=col, elinewidth=0.6,
+                        zorder=3)
+            lab = "\u221e" if q in (math.inf, "inf", "Infinity") else str(q)
+            ax.annotate(f"Q={lab}", (x, y), textcoords="offset points", xytext=(4, 3),
+                        fontsize=6, color=INK)
+            print(f"  {scope:>4s} Q {lab:>3s}  latency {x:.3f}  slowdown {y:.3f}")
+        ax.axhline(1, color=GRID, lw=0.8, zorder=0)
+        ax.axvline(1, color=GRID, lw=0.8, zorder=0)
+        ax.set_yscale("log")
+        ax.yaxis.set_major_formatter(FormatStrFormatter("%g"))
+        ax.yaxis.set_minor_formatter(FormatStrFormatter("%g"))
+        ax.tick_params(axis="y", which="minor", labelsize=6)
+        ax.set_title("all batches" if scope == "all" else f"batch {scope[1:]}",
+                     fontsize=7.5, color=INK, loc="left")
+        ax.set_xlabel("p95 latency / FCFS", fontsize=7, color=INK)
+        _style(ax, grid=None)
+    axes[0][0].set_ylabel("p95 slowdown / FCFS (log)", fontsize=7, color=INK)
+    fig.tight_layout()
+    fig.text(0.01, -0.03, "exploratory, development data; simulated public-data costs for a 16 GB "
+             "RTX 5060 Ti (not measured); c = 0.3; 5 seeds", fontsize=6, color=MUTED)
+    return _save(fig, out, "fig9_qfrontier")
+
+
+def fig10(results, out):
+    a = _load(results, WHEN_GROUPING)["A"]
+    lv = a["levels"]
+    cvs = [r["cv"] for r in lv]
+    fig, ax = plt.subplots(figsize=(3.6, 2.6), facecolor=SURFACE)
+    print("\n== Figure 10: program-fcfs / FCFS against CV of work ==")
+    for key, name, col in (("slow", "mean slowdown", POLICY["plas"]),
+                           ("lat", "mean latency", POLICY["program-fcfs"])):
+        v = [r[key]["value"] for r in lv]
+        lo = [r[key]["value"] - r[key]["lo"] for r in lv]
+        hi = [r[key]["hi"] - r[key]["value"] for r in lv]
+        ax.errorbar(cvs, v, yerr=[lo, hi], fmt="-o", ms=3.5, lw=1.3, color=col,
+                    elinewidth=0.6, label=name)
+        print(f"  {name:14s} " + "  ".join(f"CV {c:.2f}: {x:.3f}" for c, x in zip(cvs, v)))
+    ax.axhline(1, color=MUTED, lw=0.8, ls="--")
+    ax.axvline(1, color=GRID, lw=0.8)
+    ax.set_xlabel("CV of task work (lone-replay time)", fontsize=7, color=INK)
+    ax.set_ylabel("program-fcfs / FCFS", fontsize=7, color=INK)
+    ax.legend(fontsize=6.3, frameon=False)
+    _style(ax)
+    fig.tight_layout()
+    fig.text(0.01, -0.04, "exploratory, development data; batch 4; 5 seeds; simulated public-data "
+             "costs (not measured)", fontsize=6, color=MUTED)
+    return _save(fig, out, "fig10_cv")
+
+
+FIGS = {1: fig1, 2: fig2, 3: fig3, 4: fig4, 5: fig5, 6: fig6, 7: fig7, 8: fig8, 9: fig9, 10: fig10}
 NAMES = {1: "fig1_headline", 2: "fig2_league", 3: "fig3_sensitivity", 4: "fig4_retention",
-         5: "fig5_cap", 6: "fig6_plas", 7: "fig7_tracelab", 8: "fig8_size"}
+         5: "fig5_cap", 6: "fig6_plas", 7: "fig7_tracelab", 8: "fig8_size",
+         9: "fig9_qfrontier", 10: "fig10_cv"}
 
 
 def main():
@@ -902,6 +984,9 @@ def main():
     args = ap.parse_args()
     which = [int(x) for x in args.only.split(",") if x] or sorted(FIGS)
     for n in which:
+        if n in (9, 10) and not os.path.exists(os.path.join(args.results, WHEN_GROUPING)):
+            print(f"\nskip figure {n}: {WHEN_GROUPING} not found (DECISIONS 41 not scored)")
+            continue
         res = FIGS[n](args.results, args.out, args.tracelab) if n == 7 else FIGS[n](args.results, args.out)
         paths = res[0] if isinstance(res, tuple) else res
         print("\nCAPTION:", CAPTIONS[NAMES[n]])
