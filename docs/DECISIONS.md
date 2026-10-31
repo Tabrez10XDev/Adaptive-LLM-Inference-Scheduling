@@ -2172,3 +2172,70 @@ committed before scoring at `4372985`. `gts`: K1 **fails** (active mean
 not hold.** E-8 reproduced every number with independent code. Results and
 interpretation: FINDINGS §43. No rule from §39–§40 is re-scored or re-run on
 sealed3.
+
+## 41. When does grouping win? A CV sweep and a Q trade-off, pre-registered (exploratory, dev data only)
+
+Set 2026-10-31, owner's decision, after E5 (FINDINGS §43) and before any
+code, data set or run named here exists.
+- **Status.** Exploratory. **Development data only**: dev-split users and
+  dev3. All three sealed TraceLab sets are spent, so nothing here is a
+  held-out claim, and none of it revisits E5's verdicts.
+- **Prior art.** Kleinrock (FCFS against processor sharing, decided by the
+  service-time C²); Aalto, Ayesta and Righter (two-level MLPS thresholds);
+  Harchol-Balter (size-based scheduling). The new part is only the
+  empirical test on LLM-agent traces with the trace source held fixed.
+- **What existing maps already show** (active-cell mean ratio of
+  `program-fcfs` to FCFS, mean latency | mean slowdown): MAARA `holdout_qwen`
+  0.889 | 0.977, dev3 0.934 | 1.716, sealed3 0.961 | 2.196. Grouping still
+  wins on mean latency at CV 1.6, so A2 below is expected to fail. It is
+  registered as a theory check, not a target.
+
+**A. CV sweep.**
+- **Sets** `tracelab_cv050`, `cv075`, `cv100`, `cv125`, `cv160`: 160 turns
+  each from dev-split users, R ≤ 116 (`R_CAP`), at most one turn per session
+  within a set. Sets may share turns with each other and with dev and dev3.
+- **Construction.** Target: Gamma with mean 9.1 rounds (dev3's) and CV c.
+  Take the 160 quantiles at (i + 0.5)/160 of a numpy Gamma sample (rng 41,
+  10⁶ draws). Taking targets in decreasing order, each picks the unpicked
+  pool turn, from an unpicked session, with the nearest R; ties go to the
+  smallest `sha256("tracelab-cv:" + session + ":" + ordinal)`. Rows are
+  written in that hash order. Built from the raw download with `python -I`,
+  never overwriting a file.
+- **Before any run,** each set's achieved mean and CV of R and its
+  lone-replay CV (batch 4, c = 0.3, 8,192 MB, seed-1 order) are recorded in
+  an amendment. A set more than 0.1 off its target CV is reported, not
+  rebuilt.
+- **Runs.** fcfs, `program-fcfs`, `gts` (Q = 3 from the frozen dev prior);
+  batch 4 only, capacity load axis, 10 loads, 5 seeds; otherwise the
+  D5_dev3 flags (8,192 MB, lru, the §39 SLO mix, task deadlines,
+  `gpu_5060ti_public`).
+- **Statistic.** The seed-cluster bootstrap active-cell mean ratio
+  (`experiments.common.seed_bootstrap`, B = 10,000, rng 39). A level with
+  no active cell uses the all-cell mean, and that is reported.
+- **A1, mean slowdown.** The `program-fcfs`/FCFS ratio rises with CV, with
+  at most one inversion across the five levels; it is below 1 at cv050 and
+  above 1 at cv160. The crossover CV is reported by linear interpolation.
+- **A2, mean latency (theory check, expected to fail).** The ratio crosses 1
+  between cv075 and cv125.
+- **A3.** `gts`/FCFS p95 slowdown ≤ 1.05 at every level (point estimate):
+  does E5's par result hold across CV?
+
+**B. Q trade-off on dev3.**
+- **Policies** `gts-q1`, `gts-q2`, `gts-q5`, `gts-q8`: `gts` with Q fixed
+  instead of derived. With fcfs (Q = 0) and `program-fcfs` (Q = ∞), which the
+  map always runs. Q = 3 is `gts` from D5_dev3.
+- **Runs.** dev3, batches 2, 4, 8, 5 seeds, the D5_dev3 flags.
+- **Common random numbers.** The new map's fcfs and `program-fcfs` must equal
+  D5_dev3's seed for seed in every cell; otherwise `gts-q3` is run in a
+  second map and used for Q = 3.
+- **B1.** Over Q = 0, 1, 2, 3, 5, 8, ∞, the active-cell mean ratio to FCFS
+  falls on p95 latency and rises on p95 slowdown as Q grows, with at most
+  one inversion in each. Per batch the same is reported, without a verdict.
+- **B2 (reported).** Where Q = 3 sits on the frontier, and whether any Q is
+  better than Q = 3 on both metrics at batch 2, where E5's K1 failed. Any
+  such Q is a dev-only, post-hoc observation and is never claimed.
+
+**Order and budget.** This commit, then code and tests, then B, then the cv
+sets and A. Each run is committed before launch. Cut rule: if B has not
+finished by 2026-11-01 12:00, A runs only cv050, cv100 and cv160. Results go
+in FINDINGS §44.
