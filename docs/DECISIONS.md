@@ -2255,3 +2255,34 @@ commit's parent plus the builder, with `python -I experiments/build_tracelab.py
   about, and the work-CV range is 1.22–3.73. A1's "below 1 at cv050" is now
   unlikely. A's hypotheses stand as registered; results are reported
   against both CVs.
+
+*Amendment 2026-10-31, owner's decision, before any A run: A retargets on
+work.* The cv sets vary the CV of R but not the CV of work, which is what
+Kleinrock's result concerns (previous amendment). A therefore runs on new
+sets at a fixed CV of work. The cv sets stay committed and are not run.
+- **Sets** `tracelab_w050`, `w075`, `w100`, `w150`, `w200`: 160 dev-split
+  turns each, R ≤ 116, at most one turn per session within a set.
+- **Construction.** Candidates: the first 3,000 dev turns with R ≤ 116 in
+  `sha256("tracelab-cv:" + session + ":" + ordinal)` order. Each
+  candidate's work is its lone-replay time as a one-turn task set (batch 4,
+  8,192 MB, lru, fcfs, `gpu_5060ti_public`, c = 0.3). Target: Gamma with
+  mean 190 s (about the cv sets' lone-replay mean) and CV c, quantiles at
+  (i + 0.5)/160 of a numpy sample (rng 41, 10⁶ draws). Targets largest
+  first; each picks the unpicked candidate from an unpicked session with
+  the nearest work, ties by the hash. Rows in hash order. Built with
+  `python -I experiments/build_tracelab.py --work-cv C --split dev --name
+  wXXX`.
+- **Recorded before any run:** each set's achieved mean and CV of work and
+  of R. A set more than 0.1 off its target work CV is reported, not rebuilt.
+  Mean R is not held fixed and is reported.
+- **Runs and statistic** unchanged from A (fcfs, `program-fcfs`, `gts`;
+  batch 4; 10 capacity loads; 5 seeds; seed-cluster bootstrap).
+- **Hypotheses, against the achieved CV of work:**
+  - **A1.** The `program-fcfs`/FCFS mean-slowdown ratio rises with CV, with
+    at most one inversion, below 1 at w050 and above 1 at w200; crossover by
+    linear interpolation.
+  - **A2 (theory check).** The mean-latency ratio crosses 1 between w075 and
+    w150. Still expected to fail: grouping won on mean latency at work CV
+    about 1.9 on dev3.
+  - **A3.** `gts`/FCFS p95 slowdown ≤ 1.05 at every level.
+- **Cut rule** as before, with w050, w100 and w200 as the reduced set.

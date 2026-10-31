@@ -285,20 +285,25 @@ def main():
     ap.add_argument("--cv-target", type=float, default=None, metavar="C",
                     help="write only <name>.jsonl.gz: 160 dev turns at mean R 9.1, CV C "
                          "(DECISIONS 41)")
+    ap.add_argument("--work-cv", type=float, default=None, metavar="C",
+                    help="write only <name>.jsonl.gz: 160 dev turns at lone-replay mean "
+                         "190 s, CV C (DECISIONS 41 amendment)")
     ap.add_argument("--split", choices=("dev", "sealed"))
     ap.add_argument("--name", help="output name for --stratified, e.g. dev3 or sealed3")
     args = ap.parse_args()
     if args.stratified is not None and not (args.split and args.name):
         sys.exit("--stratified needs --split and --name")
-    if args.cv_target is not None and not (args.split == "dev" and args.name):
-        sys.exit("--cv-target needs --split dev and --name")
+    if (args.cv_target is not None or args.work_cv is not None) and not (
+            args.split == "dev" and args.name):
+        sys.exit("--cv-target and --work-cv need --split dev and --name")
     raw = os.path.expanduser(args.raw)
     got = sha256_file(raw)
     if got != RAW_SHA256:
         sys.exit(f"SHA-256 mismatch for {raw}: {got} != pre-registered {RAW_SHA256}")
     build(raw, args.out, args.n, fresh_sealed=args.fresh_sealed,
           stratified=(args.stratified, args.split, args.name) if args.stratified else None,
-          cv_target=(args.cv_target, args.name) if args.cv_target is not None else None)
+          cv_target=(args.cv_target, args.name) if args.cv_target is not None else None,
+          work_cv=(args.work_cv, args.name) if args.work_cv is not None else None)
 
 
 def _dir_hashes(out_dir, skip):
@@ -532,7 +537,91 @@ def build_cv(pop, header_common, out_dir, name, c):
     return counts
 
 
-def build(raw, out_dir, n_req, fresh_sealed=None, stratified=None, cv_target=None):
+WORK_POOL, WORK_MEAN_S = 3000, 190.0   # DECISIONS 41 amendment: candidates, target mean
+
+
+def lone_times(rows):
+    """Each row's lone-replay seconds, built as a one-turn task set: batch 4,
+    8,192 MB, lru, fcfs, public 5060 Ti profile (c = 0.3)."""
+    if _REPO not in sys.path:
+        sys.path.insert(0, _REPO)
+    from simulator.adapters.tracelab import build_tasks
+    from simulator.engine import Engine, EngineConfig
+    from simulator.policies import RETENTIONS, SCHEDULERS
+    from simulator.workload import CostModel
+    cost = CostModel.from_profile("gpu_5060ti_public")
+    out = []
+    for r in rows:
+        [t] = build_tasks([r], seed=1, cost=cost)
+        eng = Engine([t], cost, EngineConfig(kv_budget_mb=8192, max_batch=4),
+                     retention=RETENTIONS["lru"](), scheduler=SCHEDULERS["fcfs"]())
+        out.append(eng._isolated_service_s(t))
+    return out
+
+
+def build_work_cv(pop, header_common, out_dir, name, c):
+    """DECISIONS 41 amendment: <name>.jsonl.gz, CV_N dev turns whose lone-replay
+    time matches Gamma quantiles at mean WORK_MEAN_S and CV c.
+
+    Candidates: the first WORK_POOL dev turns with R <= R_CAP in
+    h = sha256("tracelab-cv:" + session + ":" + ordinal) order. Targets are
+    taken largest first; each picks the unpicked candidate, from a session
+    with no pick yet, with the nearest lone-replay time, ties by h. Rows are
+    written in h order."""
+    pool = [t for t in pop if len(t["rounds"]) <= R_CAP]
+    h = {id(t): digest("cv", t["session_id"], t["ordinal"]) for t in pool}
+    cand = sorted(pool, key=lambda t: h[id(t)])[:WORK_POOL]
+    cand_rows = [finish_turn(t) for t in cand]
+    work = dict(zip(map(id, cand), lone_times([r for r, _ in cand_rows])))
+    row_of = {id(t): rs for t, rs in zip(cand, cand_rows)}
+    chosen, sessions, free = [], set(), list(cand)
+    for target in sorted(cv_targets(c, CV_N, WORK_MEAN_S), reverse=True):
+        ok = [t for t in free if (t["provider"], t["session_id"]) not in sessions]
+        if not ok:
+            sys.exit(f"no candidate left for target {target:.1f} s")
+        best = min(ok, key=lambda t: (abs(work[id(t)] - target), h[id(t)]))
+        chosen.append(best)
+        free.remove(best)
+        sessions.add((best["provider"], best["session_id"]))
+    chosen.sort(key=lambda t: h[id(t)])
+    rows, agg = [], collections.Counter()
+    for t in chosen:
+        row, st = row_of[id(t)]
+        rows.append(row)
+        agg.update(st)
+
+    def mcv(xs):
+        m = sum(xs) / len(xs)
+        return m, (sum((x - m) ** 2 for x in xs) / len(xs)) ** 0.5 / m
+    mean_r, cv_r = mcv([len(t["rounds"]) for t in chosen])
+    mean_w, cv_w = mcv([work[id(t)] for t in chosen])
+    counts = {
+        "turns_in_split": len(pop), "r_cap": R_CAP, "candidates": len(cand),
+        "target_work_cv": c, "target_work_mean_s": WORK_MEAN_S,
+        "turns_sampled": len(chosen), "rounds_sampled": agg["rounds"],
+        "rounds_per_turn_mean": mean_r, "rounds_per_turn_cv": cv_r,
+        "work_mean_s": mean_w, "work_cv": cv_w,
+        "users_sampled": len({t["user"] for t in chosen}),
+        "sampled": dict(sorted(agg.items())),
+        "providers_sampled": dict(sorted(collections.Counter(
+            t["provider"] for t in chosen).items()))}
+    hdr = dict(header_common, split=name, n_turns_requested=CV_N,
+               spec="docs/DECISIONS.md sections 37 and 41", counts=counts)
+    fname = f"{name}.jsonl.gz"
+    if os.path.exists(os.path.join(out_dir, fname)):
+        sys.exit(f"{fname} exists; derived data is never overwritten")
+    before = _dir_hashes(out_dir, fname)
+    write_gz(os.path.join(out_dir, fname), hdr, rows)
+    if _dir_hashes(out_dir, fname) != before:
+        sys.exit(f"an existing file changed while writing {fname}")
+    print(f"{name}: target work cv={c} sampled={len(chosen)} rounds={agg['rounds']} "
+          f"work mean={mean_w:.1f} s cv={cv_w:.2f} R mean={mean_r:.2f} cv={cv_r:.2f} "
+          f"users={counts['users_sampled']}")
+    return counts
+
+
+def build(raw, out_dir, n_req, fresh_sealed=None, stratified=None, cv_target=None,
+          work_cv=None):
     """Everything after the SHA check (tests call this on a hand-built file)."""
 
     counts = collections.Counter({k: 0 for k in (
@@ -568,6 +657,9 @@ def build(raw, out_dir, n_req, fresh_sealed=None, stratified=None, cv_target=Non
     if cv_target is not None:
         c, name = cv_target
         return build_cv(by_split["dev"], header_common, out_dir, name, c)
+    if work_cv is not None:
+        c, name = work_cv
+        return build_work_cv(by_split["dev"], header_common, out_dir, name, c)
     if stratified is not None:
         n_new, split, name = stratified
         return build_stratified(by_split[split], header_common, out_dir, split, name,

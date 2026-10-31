@@ -59,14 +59,17 @@ SOURCES = {"tracelab_dev": "dev.jsonl.gz", "tracelab_sealed": "sealed.jsonl.gz",
            "tracelab_dev3": "dev3.jsonl.gz", "tracelab_sealed3": "sealed3.jsonl.gz"}
 # DECISIONS 41: dev-user sets at a fixed mean and CV of rounds per turn.
 CV_SETS = {f"tracelab_cv{c}": f"cv{c}.jsonl.gz" for c in ("050", "075", "100", "125", "160")}
+# The amendment's sets at a fixed mean and CV of lone-replay time (work).
+W_SETS = {f"tracelab_w{c}": f"w{c}.jsonl.gz" for c in ("050", "075", "100", "150", "200")}
 SOURCES.update(CV_SETS)
+SOURCES.update(W_SETS)
 # Behind MAARA_POLICIES_FROZEN. tracelab_sealed2 was burned by E4 and is
 # development stress data from DECISIONS 39 on.
 SEALED = {"tracelab_sealed", "tracelab_sealed3"}
 # Sources whose turn order is permuted per seed before Poisson re-timing, so
 # the first arrivals differ across seeds (DECISIONS 39). The permutation
 # depends on the seed alone, so every policy sees the same order (CRN).
-SHUFFLED = {"tracelab_dev3", "tracelab_sealed3", *CV_SETS}
+SHUFFLED = {"tracelab_dev3", "tracelab_sealed3", *CV_SETS, *W_SETS}
 
 
 def read_derived(path):

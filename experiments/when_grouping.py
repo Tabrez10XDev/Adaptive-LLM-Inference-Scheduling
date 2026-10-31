@@ -2,10 +2,11 @@
 Score DECISIONS 41 (exploratory, development data only): when does grouping
 a program's rounds win?
 
-    A  CV sweep. Maps on tracelab_cv050 ... cv160 (batch 4): the
-       program-fcfs/FCFS ratio on mean slowdown (A1) and mean latency (A2)
-       against the achieved CV of rounds per turn, and gts/FCFS p95
-       slowdown at every level (A3).
+    A  CV sweep. Maps on tracelab_w050 ... w200 (batch 4; the amendment's
+       sets at a fixed CV of work) or tracelab_cv050 ... cv160 (CV of rounds
+       per turn): the program-fcfs/FCFS ratio on mean slowdown (A1) and mean
+       latency (A2) against the set's achieved CV, and gts/FCFS p95 slowdown
+       at every level (A3).
     B  Q trade-off on dev3. gts with Q = 1, 2, 5, 8 from the Q-sweep map, Q = 3
        from D5_dev3 (after a common-random-numbers check), Q = 0 = fcfs and
        Q = infinity = program-fcfs: the ratio to FCFS on p95 latency and p95
@@ -111,18 +112,26 @@ def part_b(qmap, d5):
 
 
 def achieved_cv(trace_set):
+    """(CV of R, mean R, CV of work or None) from the set's header."""
     from simulator.adapters.tracelab import DATA_DIR, SOURCES, read_derived
     hdr, _ = read_derived(os.path.join(DATA_DIR, SOURCES[trace_set]))
     c = hdr["counts"]
-    return c["rounds_per_turn_cv"], c["rounds_per_turn_mean"]
+    return c["rounds_per_turn_cv"], c["rounds_per_turn_mean"], c.get("work_cv")
+
+
+# A2's window: the levels the crossing must fall between, per family of sets.
+A2_WINDOW = {"tracelab_cv": ("tracelab_cv075", "tracelab_cv125"),
+             "tracelab_w": ("tracelab_w075", "tracelab_w150")}
 
 
 def part_a(maps):
     levels = []
     for d in maps:
         ts = d["manifest"]["params"]["trace_set"]
-        cv, mean_r = achieved_cv(ts)
-        levels.append({"trace_set": ts, "cv": cv, "mean_r": mean_r,
+        cv_r, mean_r, cv_w = achieved_cv(ts)
+        # The x axis is the CV the family controls: work for the w sets.
+        levels.append({"trace_set": ts, "cv": cv_w if cv_w is not None else cv_r,
+                       "cv_r": cv_r, "cv_work": cv_w, "mean_r": mean_r,
                        "slow": ratio(d, "program-fcfs", "fcfs", MSLOW),
                        "lat": ratio(d, "program-fcfs", "fcfs", MLAT),
                        "gts_p95_slow": ratio(d, "gts", "fcfs", SLOW),
@@ -133,7 +142,9 @@ def part_a(maps):
     m = [r["lat"]["value"] for r in levels]
     x_s, x_m = crossing(cvs, s), crossing(cvs, m)
     by = {r["trace_set"]: r["cv"] for r in levels}
-    lo, hi = by.get("tracelab_cv075"), by.get("tracelab_cv125")
+    fam = next(f for f in A2_WINDOW if levels[0]["trace_set"].startswith(f)
+               and levels[0]["trace_set"][len(f):].isdigit())
+    lo, hi = (by.get(n) for n in A2_WINDOW[fam])
     a1 = inversions(s, rising=True) <= 1 and s[0] < 1 < s[-1]
     a2 = x_m is not None and lo is not None and hi is not None and lo <= x_m <= hi
     a3 = all(r["gts_p95_slow"]["value"] <= 1.05 for r in levels)
@@ -173,9 +184,12 @@ def main():
     ap.add_argument("--out")
     args = ap.parse_args()
     if args.lone:
-        from simulator.adapters.tracelab import CV_SETS
-        for ts in CV_SETS:
-            cv, mean_r = achieved_cv(ts)
+        from simulator.adapters.tracelab import CV_SETS, W_SETS
+        for ts in [*CV_SETS, *W_SETS]:
+            if not os.path.exists(os.path.join("data", "external", "tracelab",
+                                               {**CV_SETS, **W_SETS}[ts])):
+                continue
+            cv, mean_r, _ = achieved_cv(ts)
             lr = lone_replay_cv(ts)
             print(f"{ts}: R mean {mean_r:.2f} CV {cv:.2f}; lone-replay n={lr['n']} mean "
                   f"{lr['mean_s']:.1f} s SD {lr['sd_s']:.1f} median {lr['median_s']:.1f} "
@@ -205,7 +219,7 @@ def main():
         a = part_a(maps)
         out["A"] = a
         for r in a["levels"]:
-            print(f"  {r['trace_set']:16s} CV {r['cv']:.2f} R {r['mean_r']:.2f}  "
+            print(f"  {r['trace_set']:16s} CV {r['cv']:.2f} (of R {r['cv_r']:.2f}) R {r['mean_r']:.2f}  "
                   f"pf/fcfs mean slowdown {_f(r['slow'])}  mean latency {_f(r['lat'])}  "
                   f"gts/fcfs p95 slowdown {_f(r['gts_p95_slow'])}")
         print(f"A1 {a['A1']} (slowdown crossing at CV {a['slow_crossing_cv']})")

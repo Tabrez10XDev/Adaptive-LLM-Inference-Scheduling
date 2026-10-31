@@ -599,3 +599,31 @@ def test_cv_build_matches_gamma_quantiles_one_turn_per_session(tmp_path, raw, mo
 def test_cv_sets_are_not_sealed():
     for name in tl.CV_SETS:
         assert name not in tl.SEALED and name in tl.SHUFFLED
+
+
+def test_work_cv_build_matches_lone_times(tmp_path, raw, monkeypatch):
+    """DECISIONS 41 amendment: build_work_cv matches lone-replay time, one turn
+    per session, from the first WORK_POOL candidates in cv-hash order."""
+    monkeypatch.setattr(B, "CV_N", 24)
+    monkeypatch.setattr(B, "WORK_MEAN_S", 40.0)
+    monkeypatch.setattr(B, "WORK_POOL", 70)
+    monkeypatch.setattr(B, "lone_times", lambda rows: [10.0 * len(r["epoch"]) for r in rows])
+    other = []
+    for s in range(2, 82):
+        k, idx, t = s % 10, 0, 0
+        other.append(row(f"claude:S{s}", idx, f"y{s}{idx}", 10, 5, 5, USER_FIRST(t)))
+        for _ in range(k):
+            idx, t = idx + 1, t + 10
+            other.append(row(f"claude:S{s}", idx, f"y{s}{idx}", 20, 5, 5, CONT(t)))
+    p2 = tmp_path / "raw2.jsonl.gz"
+    write_raw(p2, [json.loads(l) for l in gzip.open(raw, "rt")] + other)
+    out = tmp_path / "o"
+    B.build(str(p2), str(out), 2)
+    counts = B.build(str(p2), str(out), 2, work_cv=(0.5, "w050"))
+    hdr, picked = tl.read_derived(str(out / "w050.jsonl.gz"))
+    assert len(picked) == 24 and len({r["session_id"] for r in picked}) == 24
+    assert counts["candidates"] == 70
+    assert abs(counts["work_mean_s"] - 40.0) < 0.2 * 40.0
+    assert abs(counts["work_cv"] - 0.5) < 0.1
+    h = [B.digest("cv", r["session_id"], r["ordinal"]) for r in picked]
+    assert h == sorted(h)
