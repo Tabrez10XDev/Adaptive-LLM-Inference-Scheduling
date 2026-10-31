@@ -2286,3 +2286,13 @@ sets at a fixed CV of work. The cv sets stay committed and are not run.
     about 1.9 on dev3.
   - **A3.** `gts`/FCFS p95 slowdown ≤ 1.05 at every level.
 - **Cut rule** as before, with w050, w100 and w200 as the reduced set.
+
+*Amendment 2026-10-31, w sets built before any A run.* All within 0.1 of
+target. Work mean | CV of work | R mean | CV of R | rounds: w050 189.8 s |
+0.50 | 13.79 | 0.92 | 2,206; w075 189.8 | 0.74 | 13.19 | 0.90 | 2,111;
+w100 189.6 | 0.99 | 11.74 | 1.13 | 1,878; w150 190.0 | 1.46 | 11.34 | 1.59 |
+1,814; w200 190.9 | 1.91 | 10.12 | 1.82 | 1,619. 19–20 users each. The
+in-set lone replay (seed-1 order) reproduces the work figures (w050 0.497,
+w200 1.906). Note: low work CV comes with more, shorter rounds per turn, so
+the CV of R and the round count move with the CV of work. The sets have
+more rounds than dev3 (1,456), so A will run longer than first estimated.
