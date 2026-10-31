@@ -57,13 +57,16 @@ SEQUENTIAL_MARGIN = (1.25, 1.0)        # x critical path, + seconds
 SOURCES = {"tracelab_dev": "dev.jsonl.gz", "tracelab_sealed": "sealed.jsonl.gz",
            "tracelab_sealed2": "sealed2.jsonl.gz",      # DECISIONS 38
            "tracelab_dev3": "dev3.jsonl.gz", "tracelab_sealed3": "sealed3.jsonl.gz"}
+# DECISIONS 41: dev-user sets at a fixed mean and CV of rounds per turn.
+CV_SETS = {f"tracelab_cv{c}": f"cv{c}.jsonl.gz" for c in ("050", "075", "100", "125", "160")}
+SOURCES.update(CV_SETS)
 # Behind MAARA_POLICIES_FROZEN. tracelab_sealed2 was burned by E4 and is
 # development stress data from DECISIONS 39 on.
 SEALED = {"tracelab_sealed", "tracelab_sealed3"}
 # Sources whose turn order is permuted per seed before Poisson re-timing, so
 # the first arrivals differ across seeds (DECISIONS 39). The permutation
 # depends on the seed alone, so every policy sees the same order (CRN).
-SHUFFLED = {"tracelab_dev3", "tracelab_sealed3"}
+SHUFFLED = {"tracelab_dev3", "tracelab_sealed3", *CV_SETS}
 
 
 def read_derived(path):

@@ -564,3 +564,38 @@ def test_committed_dev_file_matches_the_pre_registered_source():
     c = tl.load_dev_constants()
     assert c["build_script_git_hash"] == h["build_script_git_hash"]
     assert os.path.exists(os.path.join(tl.DATA_DIR, "sealed.jsonl.gz"))   # existence only
+
+
+def test_cv_build_matches_gamma_quantiles_one_turn_per_session(tmp_path, raw, monkeypatch):
+    """DECISIONS 41: build_cv draws dev turns nearest Gamma quantiles at a fixed
+    mean and CV, one per session, rows in cv-hash order, never overwriting."""
+    monkeypatch.setattr(B, "CV_N", 24)
+    monkeypatch.setattr(B, "CV_MEAN_R", 4.0)
+    other = []
+    for s in range(2, 82):                         # 80 dev sessions, R from 1 to 10
+        k, idx, t = s % 10, 0, 0
+        other.append(row(f"claude:S{s}", idx, f"y{s}{idx}", 10, 5, 5, USER_FIRST(t)))
+        for _ in range(k):
+            idx, t = idx + 1, t + 10
+            other.append(row(f"claude:S{s}", idx, f"y{s}{idx}", 20, 5, 5, CONT(t)))
+    p2 = tmp_path / "raw2.jsonl.gz"
+    write_raw(p2, [json.loads(l) for l in gzip.open(raw, "rt")] + other)
+    out = tmp_path / "o"
+    B.build(str(p2), str(out), 2)
+    before = {f: (out / f).read_bytes() for f in os.listdir(out)}
+    counts = B.build(str(p2), str(out), 2, cv_target=(0.5, "cv050"))
+    assert {f: (out / f).read_bytes() for f in before} == before
+    hdr, picked = tl.read_derived(str(out / "cv050.jsonl.gz"))
+    sess = [r["session_id"] for r in picked]
+    assert len(picked) == 24 and len(set(sess)) == 24
+    assert abs(counts["rounds_per_turn_mean"] - 4.0) < 0.2 * 4.0
+    assert abs(counts["rounds_per_turn_cv"] - 0.5) < 0.1
+    h = [B.digest("cv", r["session_id"], r["ordinal"]) for r in picked]
+    assert h == sorted(h) and hdr["split"] == "cv050"
+    with pytest.raises(SystemExit):
+        B.build(str(p2), str(out), 2, cv_target=(0.5, "cv050"))
+
+
+def test_cv_sets_are_not_sealed():
+    for name in tl.CV_SETS:
+        assert name not in tl.SEALED and name in tl.SHUFFLED

@@ -192,3 +192,22 @@ def test_gts_demotes_a_long_task_to_its_request_time():
 def test_gts_without_a_prior_refuses():
     with pytest.raises(RuntimeError):
         SCHEDULERS["gts"]().bind(None, object())
+
+
+def test_fixed_q_gts_needs_no_prior_and_q3_orders_like_gts():
+    """DECISIONS 41: gts-q<k> fixes Q; gts-q3 matches gts on the TraceLab prior."""
+    from experiments.common import make_estimator
+    cost = CostModel.from_profile("gpu_5060ti_public")
+    tok, cpu = StageTokens.from_measured(), CpuStageSeconds.from_measured()
+    g = SCHEDULERS["gts"]()
+    g.bind(cost, make_estimator("tracelab_dev", cost, tok, cpu))
+    q3 = SCHEDULERS["gts-q3"]()
+    q3.bind(cost, object())
+    q2 = SCHEDULERS["gts-q2"]()
+    q2.bind(None, object())
+    assert (q3.q, q2.q) == (3, 2)
+    rnd = random.Random(41)
+    vs = [_view(i, i, done=rnd.randrange(8), arrival=rnd.uniform(0, 50),
+                enq=rnd.uniform(50, 100)) for i in range(40)]
+    assert q3.order(vs, now=100.0) == g.order(vs, now=100.0)
+    assert q2.order(vs, now=100.0) != g.order(vs, now=100.0)

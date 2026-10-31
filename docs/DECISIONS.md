@@ -2239,3 +2239,19 @@ code, data set or run named here exists.
 sets and A. Each run is committed before launch. Cut rule: if B has not
 finished by 2026-11-01 12:00, A runs only cv050, cv100 and cv160. Results go
 in FINDINGS §44.
+
+*Amendment 2026-10-31, cv sets built before any §41 run.* Built at this
+commit's parent plus the builder, with `python -I experiments/build_tracelab.py
+--cv-target C --split dev --name cvXXX`. Pool: 36,670 dev turns with R ≤ 116.
+- **Order change, disclosed.** The sets were built before B, not after it, so
+  B and A can run back to back unattended. Building reads no results.
+- **Achieved, all within 0.1 of target** (R mean | CV of R | lone-replay CV,
+  batch 4, c = 0.3, 8,192 MB, seed-1 order): cv050 9.09 | 0.50 | 1.22;
+  cv075 9.11 | 0.74 | 1.49; cv100 9.14 | 0.98 | 1.78; cv125 9.18 | 1.21 |
+  1.92; cv160 9.27 | 1.51 | 3.73. 1,454–1,483 rounds, 19–20 users each.
+- **Finding, before any run.** The CV of work (lone-replay time) is above 1
+  in every set, even at CV of R 0.5, because the size of a round varies
+  widely. So A varies the CV of R, not the quantity Kleinrock's result is
+  about, and the work-CV range is 1.22–3.73. A1's "below 1 at cv050" is now
+  unlikely. A's hypotheses stand as registered; results are reported
+  against both CVs.

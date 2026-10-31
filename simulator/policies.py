@@ -728,6 +728,17 @@ def _guarded(base, x):
                 {"name": f"{base.name}-guard-x{x}", "GUARD_X": float(x)})
 
 
+def _fixed_q(q):
+    """`gts` with Q fixed instead of derived from a prior (DECISIONS 41)."""
+    def bind(self, cost, estimator):
+        self.q = q
+    return type(f"GroupThenShareQ{q}", (GroupThenShareScheduler,),
+                {"name": f"gts-q{q}", "bind": bind})
+
+
+GTS_FIXED_Q = [_fixed_q(q) for q in (1, 2, 3, 5, 8)]
+
+
 GITTINS_SCHEDULERS = [GittinsScheduler, GittinsSlowdownScheduler] + [
     _guarded(b, x) for b in (GittinsScheduler, GittinsSlowdownScheduler,
                              PLASGuardScheduler) for x in (2, 4, 8)]
@@ -741,6 +752,7 @@ SCHEDULERS = {c.name: c for c in [
     BacklogLiftedCapProgramFCFS,
     *GITTINS_SCHEDULERS,
     KleinrockSwitchScheduler, GroupThenShareScheduler,     # DECISIONS 39
+    *GTS_FIXED_Q,                                          # DECISIONS 41
 ]}
 
 

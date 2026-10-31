@@ -60,7 +60,7 @@ from experiments.common import (calibrate_rate, calibrate_slack, paired_ci,
 from experiments.manifest import (Calibration, Manifest, bound_args, check_consistent,
                                   default_of)
 from simulator.engine import EngineConfig
-from simulator.policies import GITTINS_SCHEDULERS
+from simulator.policies import GITTINS_SCHEDULERS, GTS_FIXED_Q
 from simulator.trace_loader import TRACE_SET_EXCLUSIONS
 from simulator.workload import (DEFAULT_PROFILE, PROFILES, CostModel, CpuStageSeconds,
                                 StageTokens, parse_rate_overrides)
@@ -79,7 +79,9 @@ POLICIES = [("fcfs", "online", "fcfs"), ("sjf", "online", "sjf"),
             # DECISIONS 38: Gittins over requests completed, and the guards.
             (c.name, "online", c.name) for c in GITTINS_SCHEDULERS] + [
             # DECISIONS 39. gts needs "online", the estimator with gittins_prior.
-            ("kleinrock-switch", "online", "kleinrock-switch"), ("gts", "online", "gts")]
+            ("kleinrock-switch", "online", "kleinrock-switch"), ("gts", "online", "gts")] + [
+            # DECISIONS 41: gts with Q fixed.
+            (c.name, "online", c.name) for c in GTS_FIXED_Q]
 BASELINES = ("fcfs", "program-fcfs")
 CALIBRATED_UTILS = [0.6, 0.7, 0.8, 0.9]
 OVERLOAD_MULTIPLES = [1.1, 1.25, 1.5, 1.75, 2.2, 3.0]

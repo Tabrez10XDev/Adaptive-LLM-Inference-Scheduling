@@ -282,17 +282,23 @@ def main():
                     help="write only sealed2.jsonl.gz with N new sealed turns")
     ap.add_argument("--stratified", type=int, default=None, metavar="N",
                     help="write only <name>.jsonl.gz: N turns stratified by rounds (DECISIONS 39)")
+    ap.add_argument("--cv-target", type=float, default=None, metavar="C",
+                    help="write only <name>.jsonl.gz: 160 dev turns at mean R 9.1, CV C "
+                         "(DECISIONS 41)")
     ap.add_argument("--split", choices=("dev", "sealed"))
     ap.add_argument("--name", help="output name for --stratified, e.g. dev3 or sealed3")
     args = ap.parse_args()
     if args.stratified is not None and not (args.split and args.name):
         sys.exit("--stratified needs --split and --name")
+    if args.cv_target is not None and not (args.split == "dev" and args.name):
+        sys.exit("--cv-target needs --split dev and --name")
     raw = os.path.expanduser(args.raw)
     got = sha256_file(raw)
     if got != RAW_SHA256:
         sys.exit(f"SHA-256 mismatch for {raw}: {got} != pre-registered {RAW_SHA256}")
     build(raw, args.out, args.n, fresh_sealed=args.fresh_sealed,
-          stratified=(args.stratified, args.split, args.name) if args.stratified else None)
+          stratified=(args.stratified, args.split, args.name) if args.stratified else None,
+          cv_target=(args.cv_target, args.name) if args.cv_target is not None else None)
 
 
 def _dir_hashes(out_dir, skip):
@@ -452,7 +458,81 @@ def build_stratified(pop, header_common, out_dir, split, name, n_used, n_new):
     return counts
 
 
-def build(raw, out_dir, n_req, fresh_sealed=None, stratified=None):
+CV_N, CV_MEAN_R = 160, 9.1     # DECISIONS 41: dev3's turn count and mean R
+
+
+def cv_targets(c, n=CV_N, mean=CV_MEAN_R):
+    """The n quantiles at (i + 0.5)/n of Gamma(mean, CV c), from a fixed sample."""
+    import numpy as np
+    shape = 1.0 / c ** 2
+    draws = np.random.default_rng(41).gamma(shape, mean / shape, 10 ** 6)
+    return [float(x) for x in np.quantile(draws, [(i + 0.5) / n for i in range(n)])]
+
+
+def build_cv(pop, header_common, out_dir, name, c):
+    """DECISIONS 41: <name>.jsonl.gz, CV_N dev turns whose R matches Gamma
+    quantiles at mean CV_MEAN_R and CV c.
+
+    Pool: the dev split with R <= R_CAP. Targets are taken largest first,
+    because long turns are scarce; each picks the unpicked turn, from a
+    session with no pick yet, whose R is nearest, ties broken by
+    h = sha256("tracelab-cv:" + session + ":" + ordinal). Rows are written in
+    h order."""
+    pool = [t for t in pop if len(t["rounds"]) <= R_CAP]
+    capped = len(pop) - len(pool)
+    h = {id(t): digest("cv", t["session_id"], t["ordinal"]) for t in pool}
+    by_r = collections.defaultdict(list)
+    for t in pool:
+        by_r[len(t["rounds"])].append(t)
+    for ts in by_r.values():
+        ts.sort(key=lambda t: h[id(t)])
+    chosen, sessions = [], set()
+    for target in sorted(cv_targets(c, CV_N, CV_MEAN_R), reverse=True):
+        best = None
+        for r in sorted(by_r, key=lambda r: (abs(r - target), r)):
+            free = [t for t in by_r[r] if (t["provider"], t["session_id"]) not in sessions]
+            if free:
+                best = min(free, key=lambda t: h[id(t)])
+                break
+        if best is None:
+            sys.exit(f"no turn left for target R {target:.1f}")
+        chosen.append(best)
+        by_r[len(best["rounds"])].remove(best)
+        sessions.add((best["provider"], best["session_id"]))
+    chosen.sort(key=lambda t: h[id(t)])
+    rows, agg = [], collections.Counter()
+    for t in chosen:
+        row, st = finish_turn(t)
+        rows.append(row)
+        agg.update(st)
+    rs = [len(t["rounds"]) for t in chosen]
+    mean_r = sum(rs) / len(rs)
+    cv_r = (sum((r - mean_r) ** 2 for r in rs) / len(rs)) ** 0.5 / mean_r
+    counts = {
+        "turns_in_split": len(pop), "turns_removed_by_cap": capped, "r_cap": R_CAP,
+        "pool_turns": len(pool), "target_cv": c, "target_mean_r": CV_MEAN_R,
+        "turns_sampled": len(chosen), "rounds_sampled": agg["rounds"],
+        "rounds_per_turn_mean": mean_r, "rounds_per_turn_cv": cv_r,
+        "users_sampled": len({t["user"] for t in chosen}),
+        "sampled": dict(sorted(agg.items())),
+        "providers_sampled": dict(sorted(collections.Counter(
+            t["provider"] for t in chosen).items()))}
+    hdr = dict(header_common, split=name, n_turns_requested=CV_N,
+               spec="docs/DECISIONS.md sections 37 and 41", counts=counts)
+    fname = f"{name}.jsonl.gz"
+    if os.path.exists(os.path.join(out_dir, fname)):
+        sys.exit(f"{fname} exists; derived data is never overwritten")
+    before = _dir_hashes(out_dir, fname)
+    write_gz(os.path.join(out_dir, fname), hdr, rows)
+    if _dir_hashes(out_dir, fname) != before:
+        sys.exit(f"an existing file changed while writing {fname}")
+    print(f"{name}: target cv={c} sampled={len(chosen)} rounds={agg['rounds']} "
+          f"R mean={mean_r:.2f} cv={cv_r:.2f} users={counts['users_sampled']} "
+          f"pool={len(pool)}")
+    return counts
+
+
+def build(raw, out_dir, n_req, fresh_sealed=None, stratified=None, cv_target=None):
     """Everything after the SHA check (tests call this on a hand-built file)."""
 
     counts = collections.Counter({k: 0 for k in (
@@ -485,6 +565,9 @@ def build(raw, out_dir, n_req, fresh_sealed=None, stratified=None):
     if fresh_sealed is not None:
         return build_fresh_sealed(by_split["sealed"], header_common, out_dir, n_req,
                                   fresh_sealed)
+    if cv_target is not None:
+        c, name = cv_target
+        return build_cv(by_split["dev"], header_common, out_dir, name, c)
     if stratified is not None:
         n_new, split, name = stratified
         return build_stratified(by_split[split], header_common, out_dir, split, name,
