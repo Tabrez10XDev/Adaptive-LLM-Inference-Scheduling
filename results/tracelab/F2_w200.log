@@ -1,0 +1,50 @@
+trace=tracelab_w200 kv=8192MB retention=lru profile=gpu_5060ti_public coeff=0.3 seeds=5 batches=[4] slo=(('tight', 1.0, 0.3), ('standard', 2.0, 0.4), ('loose', 4.0, 0.3)) deadlines=task load-axis=capacity
+
+=== batch 4 ===
+  saturation throughput = 0.0068 tasks/s; slack calibrated at load 0.8 = 0.0054/s
+  slack_factor = 0.844  (FCFS miss 23.5% at util 0.8)
+  load 0.50 (util None, x0.5)  choice  0.0%  rent>0  0.3%  forced 358711.4  resident max 4  active max/p95 4/2.6  at-cap  1.7% INACTIVE
+    fcfs   p50    39.6  p95  1027.9  miss 19.1% (infeasible 16.6%)
+    program-fcfs p95   -3.58 [-13.52, +6.36]   miss  -0.1% [-0.5%, +0.2%]
+    gts        p95   +3.28 [-5.83, +12.39]   miss  +0.0% [+0.0%, +0.0%]
+  load 0.60 (util None, x0.6)  choice  0.1%  rent>0  0.3%  forced 364054.0  resident max 4  active max/p95 4/2.8  at-cap  2.6% INACTIVE
+    fcfs   p50    40.5  p95  1028.4  miss 19.5% (infeasible 16.9%)
+    program-fcfs p95   +3.73 [-6.62, +14.09]   miss  +0.0% [+0.0%, +0.0%]
+    gts        p95   -0.26 [-0.97, +0.45]   miss  +0.0% [+0.0%, +0.0%]
+  load 0.70 (util None, x0.7)  choice  0.1%  rent>0  0.6%  forced 381159.6  resident max 4  active max/p95 4/3.4  at-cap  4.6% INACTIVE
+    fcfs   p50    42.0  p95  1092.0  miss 21.6% (infeasible 17.8%)
+    program-fcfs p95   +0.92 [-65.19, +67.03]   miss  -0.0% [-1.1%, +1.1%]
+    gts        p95  +15.29 [-27.15, +57.72]   miss  +0.1% [-0.2%, +0.5%]
+  load 0.80 (util None, x0.8)  choice  0.4%  rent>0  1.0%  forced 400810.0  resident max 4  active max/p95 4/3.4  at-cap  6.4% INACTIVE
+    fcfs   p50    45.8  p95  1136.9  miss 23.0% (infeasible 18.6%)
+    program-fcfs p95  -36.29 [-100.71, +28.13]   miss  +0.3% [-0.2%, +0.7%]
+    gts        p95  -13.55 [-51.16, +24.06]   miss  -0.1% [-0.5%, +0.2%]
+  load 0.90 (util None, x0.9)  choice  0.9%  rent>0  1.6%  forced 452204.4  resident max 4  active max/p95 4/3.8  at-cap  9.4% INACTIVE
+    fcfs   p50    47.5  p95  1250.3  miss 24.9% (infeasible 19.9%)
+    program-fcfs p95  +35.11 [-159.96, +230.18]   miss  +0.2% [-0.4%, +0.9%]
+    gts        p95   +4.82 [-12.66, +22.31]   miss  +0.1% [-0.2%, +0.5%]
+  load 1.00 (util None, x1.0)  choice  1.1%  rent>0  2.0%  forced 468337.8  resident max 4  active max/p95 4/3.8  at-cap 11.2% INACTIVE
+    fcfs   p50    48.4  p95  1261.3  miss 26.5% (infeasible 21.1%)
+    program-fcfs p95  -24.17 [-79.30, +30.95]   miss  +0.3% [-0.4%, +0.9%]
+    gts        p95  +11.60 [-49.41, +72.61]   miss  -0.1% [-0.5%, +0.2%]
+  load 1.10 (util None, x1.1)  choice  1.6%  rent>0  2.8%  forced 527075.0  resident max 4  active max/p95 4/3.8  at-cap 15.6% INACTIVE
+    fcfs   p50    52.3  p95  1431.7  miss 28.6% (infeasible 21.5%)
+    program-fcfs p95  +69.69 [-90.75, +230.14]   miss  -0.0% [-1.0%, +1.0%]
+    gts        p95  -25.91 [-69.03, +17.20]   miss  -0.4% [-1.4%, +0.7%]
+  load 1.25 (util None, x1.25)  choice  3.1%  rent>0  4.5%  forced 598448.0  resident max 4  active max/p95 4/4.0  at-cap 21.3% INACTIVE
+    fcfs   p50    62.1  p95  1599.6  miss 32.6% (infeasible 23.6%)
+    program-fcfs p95  -11.55 [-147.81, +124.71]   miss  +0.0% [-2.5%, +2.5%]
+    gts        p95   +9.40 [-116.73, +135.53]   miss  +0.3% [-1.0%, +1.5%]
+  load 1.50 (util None, x1.5)  choice 27.9%  rent>0 30.1%  forced 1488510.6  resident max 4  active max/p95 4/4.0  at-cap 58.2%
+    fcfs   p50   198.3  p95  4867.5  miss 59.7% (infeasible 42.8%)
+    program-fcfs p95 -1364.30 [-3205.17, +476.58]   miss  +0.9% [-4.8%, +6.5%]
+    gts        p95  +57.94 [-227.01, +342.89]   miss  -0.1% [-0.5%, +0.2%]
+  load 2.00 (util None, x2.0)  choice 52.8%  rent>0 55.4%  forced 2193403.2  resident max 4  active max/p95 4/4.0  at-cap 83.4%
+    fcfs   p50   424.7  p95  9381.0  miss 80.6% (infeasible 60.0%)
+    program-fcfs p95 -1645.75 [-3896.13, +604.64]   miss  +2.6% [-8.4%, +13.7%]
+    gts        p95  -33.45 [-246.22, +179.31]   miss  -0.3% [-0.9%, +0.4%]
+
+=== summary ===
+  batch 4: program-fcfs never separates from fcfs at any load
+
+elapsed 2912s -> results/tracelab/F2_w200.json

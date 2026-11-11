@@ -2488,3 +2488,114 @@ program-level attained-service scheduling. The new part is only the
 threshold, Q = the first k with Gittins index(k) < index(0) under the dev
 prior. The §39 review rejected a fixed "service quantum" variant before
 §40 adopted this one.
+
+## 44. When does grouping win? Work-CV sweep and GTS Q trade-off (exploratory, development data)
+
+> **Exploratory, development data only (2026-11-11).** DECISIONS §41 and
+> its amendments. No sealed set is used; nothing here revisits E5 (§43).
+> B: `results/tracelab/F1_qsweep_dev3.{json,log}` at `23d424c`, clean
+> tree, 24,484 s (committed `2eb29ec`). A: `results/tracelab/F2_w*.{json,log}`
+> at `2eb29ec`, clean tree, all five sets. Scored by
+> `experiments/when_grouping.py` (seed-cluster bootstrap, B = 10,000, rng
+> 39, active-cell mean) into `results/tracelab/F_when_grouping.json`.
+> Figures 9 and 10.
+
+### B. Q trade-off on dev3 (batches 2/4/8, 5 seeds)
+
+`gts` with Q fixed; Q = 0 is FCFS, Q = ∞ is `program-fcfs`, and Q = 3 is
+D5_dev3's `gts` (the CRN check passed: fcfs and `program-fcfs` are identical
+seed for seed). Ratio to FCFS, p95 latency | p95 slowdown:
+
+| Q | all batches | batch 2 | batch 4 | batch 8 |
+|---|---|---|---|---|
+| 1 | 1.001 \| 0.996 | 0.999 \| 0.995 | 1.004 \| 0.991 | 1.002 \| 1.001 |
+| 2 | 0.961 \| 0.848 | 0.930 \| 0.778 | 0.994 \| 0.949 | 1.013 \| 0.935 |
+| 3 | 0.921 \| 0.776 | 0.871 \| 0.706 | 0.985 \| 0.892 | 0.990 \| 0.848 |
+| 5 | 0.913 \| 0.783 | 0.802 \| 0.627 | 1.081 \| 1.039 | 1.041 \| 0.942 |
+| 8 | 0.877 \| 0.824 | 0.732 \| 0.546 | 1.087 \| 1.214 | 1.052 \| 1.173 |
+| ∞ | 0.705 \| 2.302 | 0.590 \| 1.048 | 0.843 \| 4.075 | 0.871 \| 3.870 |
+
+All-batch intervals: Q = 3 0.921 [0.907, 0.952] | 0.776 [0.756, 0.857];
+Q = 8 0.877 [0.824, 1.013] | 0.824 [0.776, 1.004]; Q = ∞ 0.705 [0.664,
+0.778] | 2.302 [1.947, 2.489]. Batch 2: Q = 8 0.732 [0.700, 0.817] | 0.546
+[0.491, 0.742]; Q = 3 0.871 [0.851, 0.918] | 0.706 [0.673, 0.819].
+
+- **B1 fails.** Latency falls with Q with 1 inversion, but slowdown has 3:
+  it is U-shaped, falling to a minimum near Q = 3 and then rising, with a
+  jump to 2.3× at Q = ∞.
+- **B2 (dev-only, post-hoc observation).** At batch 2, Q = 5 and Q = 8 are
+  both better than Q = 3 on both metrics.
+
+1. **A little grouping beats FCFS on both metrics.** Q = 2 and Q = 3 have
+   both intervals below 1; Q = 5 and 8 do by point estimate only. Full
+   grouping (Q = ∞) buys latency at a 2.3× slowdown cost.
+2. **The best Q depends on batch size.** At batch 2 more grouping keeps
+   helping up to Q = 8; at batches 4 and 8, Q = 3 is the best finite Q on
+   both metrics, and Q ≥ 5 is worse than FCFS on slowdown at batch 4. The
+   prior-derived Q = 3 suits batches 4/8 and is too small at batch 2, which
+   is where E5's K1 failed (§43). That reading is after the fact, on dev
+   data, and is not a claim; a batch-aware Q would need a fresh held-out
+   test.
+
+### A. Work-CV sweep (w sets, batch 4, 5 seeds)
+
+Five dev sets with mean work fixed at about 190 s per turn and work CV
+0.50–1.91 (DECISIONS §41 amendments). `program-fcfs`/FCFS on means, and
+`gts`/FCFS on p95 slowdown (A3):
+
+| set | work CV | CV of R | active cells | mean slowdown | mean latency | p95 latency (point) | `gts` p95 slowdown |
+|---|---|---|---|---|---|---|---|
+| w050 | 0.50 | 0.92 | 5 | 0.843 [0.770, 0.920] | 0.750 [0.701, 0.831] | 0.632 | 0.984 [0.954, 1.010] |
+| w075 | 0.74 | 0.90 | 4 | 1.264 [1.111, 1.400] | 0.829 [0.784, 0.885] | 0.632 | 0.930 [0.906, 0.946] |
+| w100 | 0.99 | 1.13 | 5 | 2.930 [1.910, 3.494] | 1.043 [1.012, 1.071] | 0.814 | 0.953 [0.925, 0.989] |
+| w150 | 1.46 | 1.59 | 5 | 3.038 [2.605, 3.235] | 0.880 [0.847, 0.962] | 0.621 | 0.917 [0.886, 0.961] |
+| w200 | 1.91 | 1.82 | 2 | 7.297 [5.098, 8.381] | 1.533 [1.291, 1.709] | 0.772 | 1.001 [0.957, 1.034] |
+
+All-cell mean latency ratios show the same shape: 0.866, 0.926, 1.019,
+0.930, 1.116.
+
+- **A1 holds.** The mean-slowdown ratio rises at every step (no
+  inversion), below 1 at w050 and above 1 at w200. Interpolated crossover:
+  **work CV 0.59**.
+- **A2 holds by its rule, weakly.** It was pre-registered as a theory check
+  expected to fail. The mean-latency ratio first crosses 1 at **work CV
+  0.94**, inside the w075–w150 window. It is not monotone, though: w150 is
+  back below 1 (0.880), and w200's 1.533 rests on 2 active cells.
+- **A3 holds.** `gts` stays within 5% of FCFS on p95 slowdown at every
+  level (0.917–1.001).
+
+3. **The CV of task work predicts grouping's slowdown cost.** With the
+   source and mean work held fixed, `program-fcfs`'s mean-slowdown penalty
+   appears at work CV about 0.6 and grows to 7.3× at 1.9. This is the
+   size-variance mechanism of §41 (figure 8), now as a dose-response.
+4. **Mean latency follows Kleinrock's boundary only roughly.** Grouping
+   wins at work CV 0.5–0.74 and loses at 1.91, with the first crossing near
+   CV 1, as the FCFS-vs-PS result for mean response time predicts. The dip
+   at w150, and dev3, where grouping won on mean latency at a similar
+   work CV, show that the crossing is set-dependent. Treat it as
+   consistent with the theory, not as a measurement of it.
+5. **Grouping's p95-latency gain does not cross over.** `program-fcfs` is
+   below FCFS on p95 latency at every level (0.62–0.81, point estimates).
+   The tail benefit and the slowdown cost coexist across the whole range.
+6. **GTS's par result holds across CV** (A3), consistent with E5.
+7. **Bounds.**
+   - Development data from one source.
+   - Batch 4 only.
+   - 5 seeds.
+   - 2–5 active cells of 10 per set; w200 has 2.
+   - The CV of R moves with the CV of work (0.90–1.82), so the two are not
+     separated.
+   - Simulated costs, c = 0.3.
+   - Wall times include about 11 h of Mac sleep, which pauses the run and
+     does not change its results.
+
+**What §41 supports.** On LLM-agent traces, the spread of task work decides
+whether program-level grouping is fair. Its slowdown cost appears at work
+CV about 0.6, and a one-knob rule (`gts`) stays at par with FCFS across the
+range. **Not supported:** a clean Kleinrock crossover on mean latency, or
+any held-out claim.
+
+**Prior art.** Kleinrock (FCFS against PS by the service-time C²); Aalto,
+Ayesta and Righter (two-level MLPS thresholds); Harchol-Balter (size-based
+scheduling); Scully's SOAP (Gittins-type rules). The new part is only the
+measurement on agent traces with the source held fixed.

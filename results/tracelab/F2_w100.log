@@ -1,0 +1,50 @@
+trace=tracelab_w100 kv=8192MB retention=lru profile=gpu_5060ti_public coeff=0.3 seeds=5 batches=[4] slo=(('tight', 1.0, 0.3), ('standard', 2.0, 0.4), ('loose', 4.0, 0.3)) deadlines=task load-axis=capacity
+
+=== batch 4 ===
+  saturation throughput = 0.0059 tasks/s; slack calibrated at load 0.8 = 0.0047/s
+  slack_factor = 0.672  (FCFS miss 26.5% at util 0.8)
+  load 0.50 (util None, x0.5)  choice  0.0%  rent>0  0.1%  forced 324894.2  resident max 4  active max/p95 4/2.4  at-cap  0.8% INACTIVE
+    fcfs   p50   150.0  p95   626.4  miss 23.1% (infeasible 21.0%)
+    program-fcfs p95   -0.24 [-0.91, +0.43]   miss  -0.1% [-0.5%, +0.2%]
+    gts        p95   +0.00 [+0.00, +0.00]   miss  +0.0% [+0.0%, +0.0%]
+  load 0.60 (util None, x0.6)  choice  0.1%  rent>0  0.2%  forced 333561.0  resident max 4  active max/p95 4/2.8  at-cap  1.8% INACTIVE
+    fcfs   p50   153.5  p95   647.5  miss 24.4% (infeasible 21.7%)
+    program-fcfs p95   -0.29 [-1.09, +0.51]   miss  +0.0% [+0.0%, +0.0%]
+    gts        p95   -0.29 [-1.09, +0.51]   miss  +0.0% [+0.0%, +0.0%]
+  load 0.70 (util None, x0.7)  choice  0.1%  rent>0  0.4%  forced 343224.4  resident max 4  active max/p95 4/3.2  at-cap  3.1% INACTIVE
+    fcfs   p50   158.2  p95   709.7  miss 25.1% (infeasible 22.4%)
+    program-fcfs p95   +0.00 [+0.00, +0.00]   miss  +0.0% [+0.0%, +0.0%]
+    gts        p95   +0.00 [+0.00, +0.00]   miss  +0.0% [+0.0%, +0.0%]
+  load 0.80 (util None, x0.8)  choice  0.2%  rent>0  0.8%  forced 360382.2  resident max 4  active max/p95 4/3.6  at-cap  5.1% INACTIVE
+    fcfs   p50   162.8  p95   729.7  miss 26.5% (infeasible 23.5%)
+    program-fcfs p95  -10.41 [-39.30, +18.48]   miss  -0.3% [-0.9%, +0.4%]
+    gts        p95   +0.00 [+0.00, +0.00]   miss  +0.0% [+0.0%, +0.0%]
+  load 0.90 (util None, x0.9)  choice  0.7%  rent>0  1.7%  forced 414422.2  resident max 4  active max/p95 4/3.8  at-cap 10.2% INACTIVE
+    fcfs   p50   171.7  p95   808.4  miss 30.2% (infeasible 25.1%)
+    program-fcfs p95  +15.22 [-13.58, +44.03]   miss  +0.3% [-0.2%, +0.7%]
+    gts        p95   -2.40 [-9.09, +4.28]   miss  +0.0% [+0.0%, +0.0%]
+  load 1.00 (util None, x1.0)  choice  5.3%  rent>0  6.4%  forced 713058.6  resident max 4  active max/p95 4/3.8  at-cap 22.0%
+    fcfs   p50   215.2  p95  1556.1  miss 37.1% (infeasible 27.9%)
+    program-fcfs p95  -92.36 [-301.61, +116.90]   miss  -0.1% [-0.5%, +0.2%]
+    gts        p95  -45.90 [-186.88, +95.08]   miss  -0.1% [-0.5%, +0.2%]
+  load 1.10 (util None, x1.1)  choice  8.1%  rent>0  9.7%  forced 886337.6  resident max 4  active max/p95 4/4.0  at-cap 31.8%
+    fcfs   p50   228.4  p95  1974.6  miss 42.4% (infeasible 31.8%)
+    program-fcfs p95  -97.74 [-214.17, +18.69]   miss  -1.0% [-1.7%, -0.3%]*
+    gts        p95  -53.31 [-194.40, +87.79]   miss  -0.4% [-1.1%, +0.3%]
+  load 1.25 (util None, x1.25)  choice 28.2%  rent>0 29.8%  forced 1638237.0  resident max 4  active max/p95 4/4.0  at-cap 53.8%
+    fcfs   p50   605.9  p95  4347.5  miss 59.5% (infeasible 42.1%)
+    program-fcfs p95 -1150.50 [-2994.80, +693.80]   miss  -0.6% [-1.4%, +0.2%]
+    gts        p95  +84.78 [-49.54, +219.10]   miss  +0.0% [+0.0%, +0.0%]
+  load 1.50 (util None, x1.5)  choice 55.3%  rent>0 56.9%  forced 2690282.4  resident max 4  active max/p95 4/4.0  at-cap 84.7%
+    fcfs   p50  1358.8  p95  9880.7  miss 83.2% (infeasible 60.8%)
+    program-fcfs p95 -2831.71 [-5358.30, -305.12]*  miss  -0.3% [-0.7%, +0.2%]
+    gts        p95 +343.73 [-232.37, +919.83]   miss  -0.1% [-0.8%, +0.5%]
+  load 2.00 (util None, x2.0)  choice 85.9%  rent>0 87.1%  forced 3372675.6  resident max 4  active max/p95 4/4.0  at-cap 96.9%
+    fcfs   p50  3851.3  p95 17082.0  miss 95.9% (infeasible 76.1%)
+    program-fcfs p95 -4645.83 [-6256.87, -3034.79]*  miss  -0.1% [-0.5%, +0.2%]
+    gts        p95  +60.97 [-241.74, +363.68]   miss  +0.0% [-0.5%, +0.5%]
+
+=== summary ===
+  batch 4: program-fcfs first separates from fcfs at load 1.10 on miss_vs_fcfs: p95 -97.7s [-214.2, +18.7], miss -1.0% [-1.7%, -0.3%]
+
+elapsed 29618s -> results/tracelab/F2_w100.json

@@ -2296,3 +2296,17 @@ in-set lone replay (seed-1 order) reproduces the work figures (w050 0.497,
 w200 1.906). Note: low work CV comes with more, shorter rounds per turn, so
 the CV of R and the round count move with the CV of work. The sets have
 more rounds than dev3 (1,456), so A will run longer than first estimated.
+
+*Amendment 2026-11-11, scored (FINDINGS §44).*
+- **B** ran at `23d424c` (clean tree; finished 2026-10-31). Q = 3 was taken
+  from D5_dev3 after the CRN check passed. **B1 fails**: slowdown has 3
+  inversions. B2: Q = 5 and 8 are better than Q = 3 on both metrics at
+  batch 2.
+- **A** ran on all five w sets at `2eb29ec`. The cut rule did not apply,
+  since B finished before 2026-11-01 12:00; A started late, on 2026-11-10,
+  for the owner's schedule. The runner's first launch failed before any
+  map started (zsh passed the five set names as one word); it was fixed and
+  relaunched.
+- **A1 holds** (crossover at work CV 0.59). **A2 holds by its rule**
+  (first crossing at work CV 0.94), but the ratio is not monotone (w150 is
+  0.880). **A3 holds** (0.917–1.001).

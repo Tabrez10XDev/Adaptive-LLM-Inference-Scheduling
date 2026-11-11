@@ -1,0 +1,50 @@
+trace=tracelab_w075 kv=8192MB retention=lru profile=gpu_5060ti_public coeff=0.3 seeds=5 batches=[4] slo=(('tight', 1.0, 0.3), ('standard', 2.0, 0.4), ('loose', 4.0, 0.3)) deadlines=task load-axis=capacity
+
+=== batch 4 ===
+  saturation throughput = 0.0051 tasks/s; slack calibrated at load 0.8 = 0.0041/s
+  slack_factor = 0.672  (FCFS miss 28.1% at util 0.8)
+  load 0.50 (util None, x0.5)  choice  0.0%  rent>0  0.1%  forced 362530.2  resident max 4  active max/p95 4/2.4  at-cap  1.0% INACTIVE
+    fcfs   p50   172.6  p95   525.3  miss 22.1% (infeasible 21.1%)
+    program-fcfs p95   +0.00 [+0.00, +0.00]   miss  +0.0% [+0.0%, +0.0%]
+    gts        p95   +0.00 [+0.00, +0.00]   miss  +0.0% [+0.0%, +0.0%]
+  load 0.60 (util None, x0.6)  choice  0.0%  rent>0  0.2%  forced 368386.0  resident max 4  active max/p95 4/2.8  at-cap  1.9% INACTIVE
+    fcfs   p50   179.1  p95   544.3  miss 23.6% (infeasible 22.1%)
+    program-fcfs p95   +0.27 [-0.48, +1.02]   miss  +0.0% [+0.0%, +0.0%]
+    gts        p95   +0.92 [-1.64, +3.48]   miss  +0.0% [+0.0%, +0.0%]
+  load 0.70 (util None, x0.7)  choice  0.1%  rent>0  0.4%  forced 382640.2  resident max 4  active max/p95 4/3.2  at-cap  3.7% INACTIVE
+    fcfs   p50   187.9  p95   581.5  miss 25.2% (infeasible 23.1%)
+    program-fcfs p95   -0.59 [-2.22, +1.04]   miss  +0.1% [-0.2%, +0.5%]
+    gts        p95   +0.00 [+0.00, +0.00]   miss  +0.0% [+0.0%, +0.0%]
+  load 0.80 (util None, x0.8)  choice  0.3%  rent>0  1.0%  forced 418137.4  resident max 4  active max/p95 4/3.8  at-cap  7.1% INACTIVE
+    fcfs   p50   198.1  p95   630.8  miss 27.5% (infeasible 24.0%)
+    program-fcfs p95   +3.55 [-15.98, +23.08]   miss  -0.1% [-1.5%, +1.3%]
+    gts        p95  +13.02 [-5.78, +31.82]   miss  +0.4% [-0.7%, +1.4%]
+  load 0.90 (util None, x0.9)  choice  1.0%  rent>0  1.8%  forced 482946.6  resident max 4  active max/p95 4/3.8  at-cap 10.7% INACTIVE
+    fcfs   p50   209.5  p95   767.1  miss 29.4% (infeasible 25.0%)
+    program-fcfs p95  -29.24 [-90.16, +31.69]   miss  +0.0% [-0.5%, +0.5%]
+    gts        p95   +0.38 [-9.12, +9.88]   miss  +0.0% [+0.0%, +0.0%]
+  load 1.00 (util None, x1.0)  choice  3.2%  rent>0  4.3%  forced 657216.4  resident max 4  active max/p95 4/4.0  at-cap 19.0% INACTIVE
+    fcfs   p50   232.4  p95  1231.0  miss 33.8% (infeasible 26.7%)
+    program-fcfs p95 -149.75 [-414.09, +114.59]   miss  -0.5% [-1.1%, +0.1%]
+    gts        p95  +20.49 [-54.24, +95.23]   miss  +0.0% [-0.5%, +0.5%]
+  load 1.10 (util None, x1.1)  choice  6.0%  rent>0  7.5%  forced 841322.8  resident max 4  active max/p95 4/4.0  at-cap 27.6%
+    fcfs   p50   259.1  p95  1773.3  miss 39.0% (infeasible 29.1%)
+    program-fcfs p95 -347.91 [-843.37, +147.55]   miss  -1.2% [-3.6%, +1.1%]
+    gts        p95  -39.47 [-141.55, +62.61]   miss  -0.1% [-0.5%, +0.2%]
+  load 1.25 (util None, x1.25)  choice 26.0%  rent>0 27.7%  forced 1734089.0  resident max 4  active max/p95 4/4.0  at-cap 52.9%
+    fcfs   p50   786.2  p95  4918.0  miss 58.9% (infeasible 41.1%)
+    program-fcfs p95 -2141.79 [-4802.81, +519.22]   miss  -1.5% [-2.7%, -0.3%]*
+    gts        p95 -120.80 [-271.86, +30.25]   miss  -0.3% [-0.7%, +0.2%]
+  load 1.50 (util None, x1.5)  choice 64.9%  rent>0 66.2%  forced 3289268.0  resident max 4  active max/p95 4/4.0  at-cap 88.4%
+    fcfs   p50  2767.6  p95 13359.7  miss 87.8% (infeasible 64.1%)
+    program-fcfs p95 -6402.55 [-9084.47, -3720.62]*  miss  -3.8% [-14.2%, +6.7%]
+    gts        p95 -393.63 [-1285.60, +498.34]   miss  -0.3% [-2.5%, +2.0%]
+  load 2.00 (util None, x2.0)  choice 78.2%  rent>0 79.7%  forced 3564575.0  resident max 4  active max/p95 4/4.0  at-cap 93.9%
+    fcfs   p50  5645.3  p95 19235.2  miss 93.4% (infeasible 76.0%)
+    program-fcfs p95 -6934.56 [-9938.83, -3930.30]*  miss  -0.6% [-1.9%, +0.6%]
+    gts        p95 -254.00 [-565.57, +57.57]   miss  -0.1% [-1.0%, +0.7%]
+
+=== summary ===
+  batch 4: program-fcfs first separates from fcfs at load 1.25 on miss_vs_fcfs: p95 -2141.8s [-4802.8, +519.2], miss -1.5% [-2.7%, -0.3%]
+
+elapsed 5630s -> results/tracelab/F2_w075.json

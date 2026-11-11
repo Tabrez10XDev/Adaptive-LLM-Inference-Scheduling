@@ -8,7 +8,7 @@ What is not settled, not validated, or known to be wrong. Read this before trust
 > resolve. They are not sequential within a file. The other parts live in
 > `ARCHITECTURE.md`, `DECISIONS.md`, `FINDINGS.md` and `OPEN_ISSUES.md`.
 
-## Status index (2026-10-30)
+## Status index (2026-11-11)
 
 | § | issue | status | next action |
 |---|---|---|---|
@@ -34,7 +34,7 @@ What is not settled, not validated, or known to be wrong. Read this before trust
 | 31 | KV leak in admission (DECISIONS §8 item 11) | **closed** (2026-10-25): fixed in `4049013`; dev re-check left scheduling verdicts unchanged (1,440/1,440); the sealed 1x retention run was rerun on the fixed engine, and R1 now fails in 1 of 6 p95 cells (FINDINGS §35) | none |
 | 32 | Lone-replay memo filled memory (DECISIONS §8 item 12) | **closed** (`87f952b`) | none |
 | 33 | TraceLab: KV reuse across a human's turns not modelled | **open, a stated threat** (DECISIONS §37) | report it with FINDINGS §41 |
-| 34 | No rule yet beats both baselines on TraceLab | **open, narrowed** (2026-10-30): §40's `gts` beats FCFS on held-out TraceLab and fixes `program-fcfs`'s batch-4/8 slowdown, but fails K1 by one batch-2 cell and costs 1.87× `program-fcfs`'s p95 latency (FINDINGS §43) | state it in the writeup; a rule keeping both gains is future work |
+| 34 | No rule yet beats both baselines on TraceLab | **open, narrowed** (2026-10-30): §40's `gts` beats FCFS on held-out TraceLab and fixes `program-fcfs`'s batch-4/8 slowdown, but fails K1 by one batch-2 cell and costs 1.87× `program-fcfs`'s p95 latency (FINDINGS §43); dev-only follow-up (FINDINGS §44): the best Q depends on batch size, and grouping's slowdown cost appears at work CV about 0.6 | state it in the writeup; a rule keeping both gains is future work |
 
 **Still open and relevant: 6** — 9.5, 14, 24, 27, 33, 34.
 
@@ -804,6 +804,13 @@ scheduling results see more prefill than a real server would. Not corrected;
 report it with FINDINGS §41.
 
 ## 34. No rule yet beats both baselines on TraceLab; E4 was a weak test
+
+**Update 2026-11-11 (FINDINGS §44, development data only).** The Q sweep
+on dev3 suggests why K1 failed at batch 2: there, Q = 5 and 8 beat Q = 3 on
+both p95 metrics, while Q = 3 is best at batches 4/8. The work-CV sweep
+shows grouping's mean-slowdown cost appearing at work CV about 0.6, and
+`gts` at par with FCFS from work CV 0.5 to 1.9. A batch-aware Q is the
+natural next rule. It would need a fresh held-out set, and none is left.
 
 **Update 2026-10-30 (FINDINGS §43).** E5 tested §40's `gts` on a fresh
 160-turn stratified set with 18 active cells, so the weak-test points below

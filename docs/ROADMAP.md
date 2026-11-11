@@ -12,6 +12,7 @@ sections of FINDINGS / OPEN_ISSUES / DECISIONS.
 | 6 | Stronger baselines: Autellix's PLAS, size-carrying deadlines | **done**: PLAS is never better than `program-fcfs` (0 of 80 cells, worse in 59); LSF/EDF still lose with task deadlines (FINDINGS §40) |
 | 5 | Workflow improvement: self-lifting cap | **development result**: dominates the cap, not safe; Q1 failed (FINDINGS §39). Needs a fresh trace set to go further |
 | - | Sealed `final` evaluation | **done**: `final_qwen` and `final_llama` maps and the 1x retention grid (FINDINGS §33-35) |
+| - | TraceLab phase (DECISIONS §37–§41) | **done**: E1/E3 (FINDINGS §41), E4 failed (§42), E5 `gts` at par with FCFS, K1 fails by one cell (§43); §41 dev studies scored 2026-11-11 (§44): B1 fails, A1–A3 hold (A2 weakly) |
 
 Milestone 2 headline (DECISIONS §31): program-level ordering, confirmed on the
 sealed set (FINDINGS §33). The DECISIONS §33 sweep, pass 1 (Mac rates),

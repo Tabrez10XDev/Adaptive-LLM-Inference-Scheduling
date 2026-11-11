@@ -1,5 +1,5 @@
 """
-Report-quality figures for Milestone 3 (ten PNG + PDF files, plus a printed audit table).
+Report-quality figures for Milestone 3 (eleven PNG + PDF files, plus a printed audit table).
 
     ./venv/bin/python -m experiments.plot_m3 [--results results/] [--out results/figures/m3] [--only 1,2]
 
@@ -922,9 +922,16 @@ def fig9(results, out):
                         ms=4 if str(q) != "3" else 6, color=col, ecolor=col, elinewidth=0.6,
                         zorder=3)
             lab = "\u221e" if q in (math.inf, "inf", "Infinity") else str(q)
-            ax.annotate(f"Q={lab}", (x, y), textcoords="offset points", xytext=(4, 3),
-                        fontsize=6, color=INK)
-            print(f"  {scope:>4s} Q {lab:>3s}  latency {x:.3f}  slowdown {y:.3f}")
+            # Q = 1 sits on Q = 0 (FCFS): label the pair once
+            near0 = abs(x - xs[0]) < 0.01 and abs(y - ys[0]) < 0.01
+            if q == 0 and len(pts) > 1 and abs(xs[1] - x) < 0.01 and abs(ys[1] - y) < 0.01:
+                lab = None
+            elif q == 1 and near0:
+                lab = "0,1"
+            if lab is not None:
+                ax.annotate(f"Q={lab}", (x, y), textcoords="offset points", xytext=(4, 3),
+                            fontsize=6, color=INK)
+            print(f"  {scope:>4s} Q {str(q):>3s}  latency {x:.3f}  slowdown {y:.3f}")
         ax.axhline(1, color=GRID, lw=0.8, zorder=0)
         ax.axvline(1, color=GRID, lw=0.8, zorder=0)
         ax.set_yscale("log")
@@ -943,6 +950,7 @@ def fig9(results, out):
 
 
 def fig10(results, out):
+    from matplotlib.ticker import FormatStrFormatter
     a = _load(results, WHEN_GROUPING)["A"]
     lv = a["levels"]
     cvs = [r["cv"] for r in lv]
@@ -958,8 +966,12 @@ def fig10(results, out):
         print(f"  {name:14s} " + "  ".join(f"CV {c:.2f}: {x:.3f}" for c, x in zip(cvs, v)))
     ax.axhline(1, color=MUTED, lw=0.8, ls="--")
     ax.axvline(1, color=GRID, lw=0.8)
+    ax.set_yscale("log")
+    ax.yaxis.set_major_formatter(FormatStrFormatter("%g"))
+    ax.yaxis.set_minor_formatter(FormatStrFormatter("%g"))
+    ax.tick_params(axis="y", which="minor", labelsize=6)
     ax.set_xlabel("CV of task work (lone-replay time)", fontsize=7, color=INK)
-    ax.set_ylabel("program-fcfs / FCFS", fontsize=7, color=INK)
+    ax.set_ylabel("program-fcfs / FCFS (log)", fontsize=7, color=INK)
     ax.legend(fontsize=6.3, frameon=False)
     _style(ax)
     fig.tight_layout()
@@ -968,10 +980,70 @@ def fig10(results, out):
     return _save(fig, out, "fig10_cv")
 
 
-FIGS = {1: fig1, 2: fig2, 3: fig3, 4: fig4, 5: fig5, 6: fig6, 7: fig7, 8: fig8, 9: fig9, 10: fig10}
+E5_MAP = "tracelab/E5_sealed3.json"
+CAPTIONS["fig11_e5_cells"] = (
+    "Figure 11 (FINDINGS 43). E5 on the sealed set sealed3, cell by cell: gts against FCFS on p95 "
+    "latency and p95 slowdown (K2, limit 1.05, dashed) and against program-fcfs on p95 slowdown (K1, "
+    "limit 1.00). Ratio of means with its own seed-cluster bootstrap 95% interval (20 seeds). Hollow = "
+    "inactive cell; orange = interval wholly above the limit. K1 fails on the three batch-2 cells, where "
+    "two were allowed. Simulated public-data costs for a 16 GB RTX 5060 Ti (not measured), c = 0.3.")
+
+
+def fig11(results, out):
+    from matplotlib.ticker import FormatStrFormatter, NullFormatter
+    from experiments.score_sealed import score
+    d = _load(results, E5_MAP)
+    rows = (("fcfs", "p95_task_latency_s", "vs FCFS\np95 latency (K2)", 1.05),
+            ("fcfs", "p95_slowdown", "vs FCFS\np95 slowdown (K2)", 1.05),
+            ("program-fcfs", "p95_slowdown", "vs program-fcfs\np95 slowdown (K1)", 1.00))
+    batches = [b["max_batch"] for b in d["batches"]]
+    fig, axes = plt.subplots(len(rows), len(batches), figsize=(7.2, 5.4), facecolor=SURFACE,
+                             sharey="row", squeeze=False)
+    print("\n== Figure 11: E5 per-cell gts ratios (sealed3) ==")
+    for r, (base, key, label, lim) in enumerate(rows):
+        s = score(d, "gts", base, key)
+        for j, mb in enumerate(batches):
+            ax = axes[r][j]
+            pts = [(w[1], w[2], c) for w, c in zip(s["where"], s["bootstrap"]["cells"]) if w[0] == mb]
+            for x, (load, inactive, c) in enumerate(pts):
+                col = WORSE if c["lo"] > lim else BETTER
+                ax.errorbar(x, c["value"], yerr=[[c["value"] - c["lo"]], [c["hi"] - c["value"]]],
+                            fmt="o", ms=3.5, color=col, ecolor=col, elinewidth=0.7,
+                            mfc=SURFACE if inactive else col)
+                if c["lo"] > lim:
+                    print(f"  {label.splitlines()[0]} {key}: b{mb} load {load:g} "
+                          f"{c['value']:.3f} [{c['lo']:.3f}, {c['hi']:.3f}] beyond {lim:g}")
+            ax.axhline(1, color=MUTED, lw=0.8)
+            if lim != 1:
+                ax.axhline(lim, color=MUTED, lw=0.6, ls="--")
+            ax.set_yscale("log")
+            ax.yaxis.set_major_formatter(FormatStrFormatter("%g"))
+            # the K1 row spans a decade, where minor labels would collide
+            ax.yaxis.set_minor_formatter(FormatStrFormatter("%g") if base == "fcfs"
+                                         else NullFormatter())
+            if base != "fcfs":
+                ax.set_yticks([0.15, 0.25, 0.5, 1])
+            ax.tick_params(axis="y", which="minor", labelsize=5.5)
+            ax.set_xticks(range(len(pts)))
+            ax.set_xticklabels([f"{p[0]:g}" for p in pts], fontsize=6)
+            if r == 0:
+                ax.set_title(f"batch {mb}", fontsize=7.5, color=INK, loc="left")
+            if j == 0:
+                ax.set_ylabel(f"gts {label}", fontsize=7, color=INK)
+            if r == len(rows) - 1:
+                ax.set_xlabel(LOAD_CAP, fontsize=6.5, color=INK)
+            _style(ax)
+    fig.tight_layout()
+    fig.text(0.01, -0.02, "sealed3, 160 turns, 20 seeds; simulated public-data costs for a 16 GB "
+             "RTX 5060 Ti (not measured); c = 0.3", fontsize=6, color=MUTED)
+    return _save(fig, out, "fig11_e5_cells")
+
+
+FIGS = {1: fig1, 2: fig2, 3: fig3, 4: fig4, 5: fig5, 6: fig6, 7: fig7, 8: fig8, 9: fig9, 10: fig10,
+        11: fig11}
 NAMES = {1: "fig1_headline", 2: "fig2_league", 3: "fig3_sensitivity", 4: "fig4_retention",
          5: "fig5_cap", 6: "fig6_plas", 7: "fig7_tracelab", 8: "fig8_size",
-         9: "fig9_qfrontier", 10: "fig10_cv"}
+         9: "fig9_qfrontier", 10: "fig10_cv", 11: "fig11_e5_cells"}
 
 
 def main():
