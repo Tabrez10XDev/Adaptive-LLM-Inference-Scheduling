@@ -30,6 +30,24 @@ continuous-batching simulator:
   measured Mac costs and on a simulated RTX 5060 Ti. The simulated GPU uses
   measured G1 rates plus public batching data, and is a sensitivity analysis,
   not a GPU measurement (§36–38).
+- **On real agent traces the picture splits.** On public TraceLab Claude Code
+  and Codex sessions (uw-syfi/TraceLab, CC BY 4.0), task sizes are heavy-tailed (CV 1.53, against MAARA's 0.61).
+  `program-fcfs` still cuts tail latency, but it multiplies p95 slowdown by up
+  to 8.8×, because short turns wait behind long ones. Size-aware rules fix
+  slowdown, but at a latency cost (§41).
+- **Three pre-registered hybrids.**
+  - Program-level Gittins with a tail guard failed (§42).
+  - A CV-triggered switch was a no-go on development data.
+  - **Group-then-share** keeps a program's first Q requests together and then
+    shares. On a fresh sealed set it beats FCFS on p95 latency (0.935×) and
+    p95 slowdown (0.924×), and is identical to `program-fcfs` on MAARA. It
+    misses its pre-registered test against `program-fcfs` by one cell (§43).
+- **When grouping wins** (development data, §44): grouping's mean-slowdown
+  penalty starts at a task-work CV of about 0.6. Group-then-share stays at
+  par with FCFS from work CV 0.5 to 1.9.
+
+**Start here:** `docs/FINAL_SUMMARY.md` has every result with exact numbers.
+`docs/POSTER_BRIEF.md` is the poster version.
 
 The workload is **MAARA**, a five-role repair pipeline (issue parser →
 evaluator → retriever → coder → test runner/debugger) running HumanEval tasks
@@ -102,6 +120,9 @@ Direct invocation works too, and every module takes `--help`:
 | What is unvalidated, unknown, or known to be wrong? | `docs/OPEN_ISSUES.md` |
 | How does one run flow end to end? | `docs/TOUR.md` |
 | What is being worked on now, and what is next? | `docs/ROADMAP.md` |
+| All results in one place, with exact numbers | `docs/FINAL_SUMMARY.md` |
+| Poster content and figure captions | `docs/POSTER_BRIEF.md` |
+| Report and poster figures | `results/figures/m3/` |
 
 Earlier workload results, with detail and caveats in `docs/FINDINGS.md`:
 
