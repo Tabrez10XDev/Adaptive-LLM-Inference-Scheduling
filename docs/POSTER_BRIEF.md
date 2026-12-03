@@ -18,7 +18,7 @@
 | Event name and date | **Placeholder** | Ask the owner |
 
 ### Authors (from the repo README)
-Tabrez Mohamed (tm3578@rit.edu) · Aparnaa Senthilnathan (as1567@rit.edu) · Ashish Ubale (au9332@rit.edu). Rochester Institute of Technology.
+Tabrez Mohammed (tm3578@rit.edu). Rochester Institute of Technology.
 
 ### Files the owner attaches with this brief
 `fig1_headline.png`, `fig7_tracelab.png`, `fig8_size.png`, `fig10_cv.png`, `fig11_e5_cells.png`, and optionally `fig2_league.png`, `fig4_retention.png` and `fig9_qfrontier.png`. They live in `results/figures/m3/`, each as a 200-dpi PNG plus a vector PDF. **Use the PDFs for print.**
