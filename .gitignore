@@ -9,8 +9,7 @@ __pycache__/
 /data/traces/smoke/
 
 # Simulator outputs are regenerable from trace + git hash + seed, so only the
-# writeup and figures are tracked. The leading slash scopes this to the top
-# level, so archive/legacy_case_harness/results/ is unaffected.
+# writeup and figures are tracked.
 /results/*
 !/results/SUMMARY.md
 !/results/figures/

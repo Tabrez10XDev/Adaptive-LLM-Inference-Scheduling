@@ -119,11 +119,10 @@ and the worst-case feasibility guard refuses to start.
 
 ---
 
-## What is being worked on now
+## Status
 
-`docs/ROADMAP.md` has the Milestone 2 workstreams and their status. Read it
-before starting anything — two of the four are blocked on a trace that has not
-been collected yet.
+The project is complete; no experiments remain. `docs/FINAL_SUMMARY.md` has
+every result with exact numbers.
 
 ## Where each Milestone 1 finding is recorded
 

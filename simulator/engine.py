@@ -242,10 +242,6 @@ class KVEntry:
         if self.clock is not None:
             self.rent_cum_at = self.clock.cum
 
-    @property
-    def recompute_s_per_byte(self) -> float:
-        return (self.recompute_s / self.nbytes) if self.nbytes else 0.0
-
 
 @dataclass
 class Request:

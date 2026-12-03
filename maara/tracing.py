@@ -240,11 +240,6 @@ def _get_run():
         return _run
 
 
-def current_path():
-    r = _get_run()
-    return r.path if r else None
-
-
 def _reset():
     """Test-only: close and forget the active run so the next call reopens."""
     global _run

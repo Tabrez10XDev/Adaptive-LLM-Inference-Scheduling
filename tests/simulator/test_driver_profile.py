@@ -1,5 +1,5 @@
 """
---profile reaches every driver's run manifest (docs/GPU_TODO.md, prep work).
+--profile reaches every driver's run manifest (DECISIONS §34).
 
 A GPU rerun is meant to be one flag, and a result is only as good as the
 record of which costs produced it. Each driver is stopped at Manifest.start,

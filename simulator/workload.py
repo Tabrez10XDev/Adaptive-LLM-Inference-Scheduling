@@ -130,7 +130,7 @@ def _rates_from_measured() -> dict:
 # so the simulator does not depend on the probes package.
 GPU_BACKEND = "cuda-5060ti"
 _GPU_CAL_DIR = os.path.join(_REPO, "data", "calibration", GPU_BACKEND)
-# Placeholder until G2/G4 of docs/GPU_TODO.md measure it.
+# Placeholder: never measured on the GPU (DECISIONS §34).
 _GPU_COEFF_PLACEHOLDER = 0.15
 
 

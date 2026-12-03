@@ -135,7 +135,7 @@ The engine reaches the contended state the old one could not. Trace evidence:
    (2026-10-23):** the GPU is simulated from G1 rates and public batching
    data (DECISIONS §34, FINDINGS §38). Earlier note: every number is
    tagged with the `mac_ollama_measured` profile (DECISIONS §27), and the GPU
-   profile waits on booked GPU time (`docs/GPU_TODO.md`).
+   profile waits on booked GPU time (the card later failed; DECISIONS §34).
 5. `model_switch_seconds = 0.0` assumes both models stay resident. **Open, low
    impact; early evidence supports it.** The `final` run's machine-state log
    (19:50 on 2026-10-07) shows qwen2.5-coder, llama3.2 and nomic-embed all
@@ -215,7 +215,7 @@ the symmetry that defeated the last one. Design that before modelling further.
 
 ## 11. CLOSED — "next steps, in order"
 
-> Resolved during Milestone 1 and superseded by `docs/ROADMAP.md`. Items 1-5
+> Resolved during Milestone 1 and superseded by the Milestone 2 roadmap (since retired). Items 1-5
 > are done: chunked and batched prefill, the derived-rent rework (DECISIONS
 > §13), re-baselining at 60-80% utilisation, and the full policy set in
 > `simulator/policies.py`. Item 6's `run.py`/`sweep.py`/`ablate.py` became

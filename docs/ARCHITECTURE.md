@@ -1,41 +1,30 @@
 # Architecture
 
 What the simulator is, what it is made of, and the rules its parts obey.
-
-> Split out of the single `sim/HANDOFF.md` during the Milestone 2 cleanup.
-> **Section numbers are the original HANDOFF numbers and are deliberately not
-> renumbered**, so cross-references like "supersedes §3 decision 4" still
-> resolve. They are not sequential within a file. The other parts live in
-> `ARCHITECTURE.md`, `DECISIONS.md`, `FINDINGS.md` and `OPEN_ISSUES.md`.
+Section numbers are deliberately not sequential (they predate the split into
+ARCHITECTURE / DECISIONS / FINDINGS / OPEN_ISSUES), so cross-references resolve.
 
 ---
 
 ## 1. What this is
 
-The user's Master's capstone is **"Adaptive LLM Inference Scheduling"** — a
-workflow-aware controller for LLM serving, with two mechanisms:
+A trace-driven simulator for two workflow-aware serving mechanisms:
 
 1. **Ski-rental KV cache retention.** Keep-vs-evict as an online rent-or-buy
-   problem. Deterministic 2-competitive, randomized e/(e-1), plus a
-   learning-augmented variant using a workflow-graph hint about reuse time.
+   problem: deterministic, randomized, and a learning-augmented variant using
+   a workflow-graph hint about reuse time.
 2. **Least-slack-first scheduling**, where slack comes from the workflow DAG's
    critical path rather than arrival time.
 
-`sim/` is a trace-driven simulator for studying those. It does **not** call any
-model at run time. MAARA is the *workload being modelled*, not a dependency.
+`simulator/` never calls a model at run time. MAARA is the *workload being
+modelled*, not a dependency.
 
-**A previous version of this simulator was lost and had a fatal flaw:** it
-processed one request at a time. Holding a cache entry therefore never blocked
-anyone, the "rent" side of ski-rental was always zero, and retention could show
-no effect. Avoiding that is the entire point of the rebuild. Any change that
-lets the engine drift back toward serial execution defeats the project.
-
-Build order the user specified: **Phase 1 engine skeleton → stop for review →
-Phase 2 policies → Phase 3 experiment drivers.** Phase 1 is complete. Phase 2 has
-not been started.
+**The engine must stay concurrent.** An earlier version processed one request
+at a time, so holding a cache entry never blocked anyone, "rent" was always
+zero, and retention could show no effect. Any change that drifts back toward
+serial execution defeats the project.
 
 ---
-
 
 ## 2. Files
 
@@ -52,7 +41,7 @@ can, and `probes/` is the only place that talks to a live model server.
 | `maara/tracing.py` | One JSONL row per LLM call, plus the prompt sidecar |
 | `simulator/workload.py` | `CostModel`, `StageTokens`, `CpuStageSeconds`, `WorkloadConfig`, `generate_trace()` — unrolls MAARA's DAG into a replayable trace |
 | `simulator/engine.py` | Continuous-batching engine: shared KV budget, wait queue, block-hash prefix cache with refcounts, eviction, rent accounting |
-| `simulator/policies.py` | Schedulers (FCFS, SJF, EDF, LSF, static priority) and retention policies (LRU, keep-all, evict-now, ski-rental, ski-rental-pred, offline-ref) |
+| `simulator/policies.py` | Schedulers (FCFS, SJF, EDF, LSF, program-fcfs, PLAS, Gittins variants, gts, kleinrock-switch, ...) and retention policies (LRU, keep-all, evict-now, ski-rental, ski-rental-pred, Belady variants, offline-ref). `SCHEDULERS` / `RETENTIONS` are the registries |
 | `simulator/trace_loader.py` | Replay of real traces: segmentation, config fingerprinting, prefix recovery, cache-hit detection |
 | `simulator/ollama_cache.py` | Model of Ollama's own prompt cache. Rule frozen as v2 from llama.cpp source (DECISIONS §19); held-out recall 81% / 80%, misses all in `issue_parser` (FINDINGS §22, OPEN_ISSUES §24) |
 | `probes/calibrate.py` | Calibration harness. Measures rather than assumes. **Calls the model** |
@@ -62,11 +51,13 @@ can, and `probes/` is the only place that talks to a live model server.
 | `analysis/pass_at_1.py` | pass@1 per configuration from the committed outcome rows |
 | `experiments/collect_humaneval.py` | Runs the HumanEval tasks and collects traces. **Calls the model** |
 | `experiments/run_retention_grid.py` | retention x scheduler grid with utilisation calibration |
+| `experiments/scheduling_map.py` | scheduler x load x batch maps; the main driver for every scheduling finding |
+| `experiments/score_*.py`, `go_e5.py`, `gittins_select.py`, `when_grouping.py` | Pre-registered scorers, one per DECISIONS phase; each reproduces a FINDINGS section from a results JSON |
+| `experiments/plot_m3.py` | Report figures (`make figures-m3`) |
 | `data/traces/` | The committed traces and prompt sidecars. Measured; never regenerate |
 | `data/calibration/measured.json` | Calibration output, auto-loaded by `workload.py`. `CostModel.provenance()` prints MEASURED vs PLACEHOLDER |
 | `data/outcomes/` | HumanEval pass/fail rows from the real runs |
 | `data/demo_target/` | The fixture the orchestrator demo repairs |
-| `archive/` | Retired code, with reasons in `archive/README.md`. Do not import |
 
 **Workload sources.** Drivers reach traces only through `resolve_workload(name, seed, arrival_rate)` in `simulator/workload_sources.py` (via `experiments/common.build`), never through `load_trace` directly. MAARA names (`TRACE_SETS` plus the sealed names) are served by a built-in entry that makes the same `load_trace` call as before; a public-trace adapter calls `register_source(name_or_prefix, fn, ...)` and returns `Task` objects. An entry may be `sealed` (same `MAARA_POLICIES_FROZEN` gate, DECISIONS §26), may bring its own `estimator_factory` (the stock estimator is wired to MAARA stage names) and may restrict `supports_deadline_basis`, which `scheduling_map` checks before any run. Helpers shared by the drivers live in `experiments/common.py`; the old driver modules re-export them.
 

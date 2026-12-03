@@ -61,21 +61,6 @@ class OracleLeakError(RuntimeError):
     """An online policy tried to read information it cannot have at run time."""
 
 
-class OnlineNodeView:
-    """Facade over a Node that refuses oracle attributes."""
-    __slots__ = ("_node",)
-
-    def __init__(self, node):
-        object.__setattr__(self, "_node", node)
-
-    def __getattr__(self, name):
-        if name in FORBIDDEN_FOR_SCHEDULERS:
-            raise OracleLeakError(
-                f"online policy read forbidden field {name!r}; only the offline "
-                f"reference and the hint builder may see it")
-        return getattr(self._node, name)
-
-
 @dataclass
 class ReqView:
     """

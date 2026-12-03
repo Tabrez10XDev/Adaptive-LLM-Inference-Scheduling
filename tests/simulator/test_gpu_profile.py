@@ -1,6 +1,6 @@
 """
 The gpu_5060ti profile loads what the GPU box's probes write, and nothing else
-(docs/GPU_TODO.md, prep item 3).
+(DECISIONS §34).
 """
 
 import json

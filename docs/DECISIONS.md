@@ -824,7 +824,7 @@ replacing the RTX 4060 with 8 GB assumed in brief 02 and ROADMAP §4. **No work
 in this repo may need more than this card**: no second GPU, no larger VRAM,
 no datacenter hardware. A step that does not fit is scaled down or dropped.
 
-Consequences, in detail in `docs/GPU_TODO.md`:
+Consequences (the full GPU plan, `docs/GPU_TODO.md`, is in git history):
 
 1. The placeholder profile `gpu_4060` (§27 item 2) is renamed `gpu_5060ti`.
    It is still the Mac values copied, every field unmeasured.

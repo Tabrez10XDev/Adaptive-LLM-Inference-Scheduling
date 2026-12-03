@@ -16,7 +16,7 @@ Status as of **2026-11-11 12:45 EST**. Study A finished and is scored, and every
 | Q sweep (study B) | final: FINDINGS §44, results committed `2eb29ec` |
 | Work-CV sweep (study A) | final: FINDINGS §44, results committed `8464e3d` |
 | fig9_qfrontier, fig10_cv, fig11_e5_cells | final, in `plot_m3.py`, committed |
-| FINDINGS §44, DECISIONS §41 scored amendment, OPEN_ISSUES §34, ROADMAP | committed `8464e3d` |
+| FINDINGS §44, DECISIONS §41 scored amendment, OPEN_ISSUES §34 | committed `8464e3d` |
 
 **What changed from the placeholders.** Study A came out *better than predicted*, on two counts:
 - **A1 holds.** The slowdown crossover is at work CV **0.59**, and the ratio rises at every step.

@@ -192,10 +192,6 @@ def counts(data, rule, key):
     return n, flag_mismatch
 
 
-def _pt_chip(ax, x, y, policy, size=7):
-    ax.plot([x], [y], "s", ms=size, color=POLICY[policy], transform=ax.transAxes, clip_on=False)
-
-
 # --- figure 1: headline ----------------------------------------------------
 
 def fig1(results, out):
