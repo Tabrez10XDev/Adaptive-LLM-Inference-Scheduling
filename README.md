@@ -185,10 +185,8 @@ See `docs/OPEN_ISSUES.md` for the full list. The two that bite soonest:
 
 ---
 
-## Authors
+## Author
 
-**Tabrez Mohamed** — tm3578@rit.edu
-**Aparnaa Senthilnathan** — as1567@rit.edu
-**Ashish Ubale** — au9332@rit.edu
+**Tabrez Mohammed** — tm3578@rit.edu
 
 Rochester Institute of Technology
