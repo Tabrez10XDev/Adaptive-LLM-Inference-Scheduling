@@ -375,10 +375,8 @@ self-healing-agent/
 
 ---
 
-## Authors
+## Author
 
-**Tabrez Mohamed** — tm3578@rit.edu  
-**Aparnaa Senthilnathan** — as1567@rit.edu  
-**Ashish Ubale** — au9332@rit.edu  
+**Tabrez Mohammed** — tm3578@rit.edu  
 
 Rochester Institute of Technology
