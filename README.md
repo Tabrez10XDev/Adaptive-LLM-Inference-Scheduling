@@ -96,10 +96,8 @@ real-session held-out sets share one TraceLab user pool. The stored config
 label `single_agent` means the full pipeline; `trace_loader.config_label`
 maps it for display.
 
-## Authors
+## Author
 
-**Tabrez Mohamed** — tm3578@rit.edu
-**Aparnaa Senthilnathan** — as1567@rit.edu
-**Ashish Ubale** — au9332@rit.edu
+**Tabrez Mohammed** — tm3578@rit.edu
 
 Rochester Institute of Technology
